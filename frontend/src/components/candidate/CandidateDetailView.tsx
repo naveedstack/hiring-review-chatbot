@@ -13,6 +13,7 @@ import { usePolling } from "@/lib/use-polling";
 import type { CandidateDetail, NotAssessedCandidate } from "@/lib/types";
 import { CandidateHeader } from "./CandidateHeader";
 import { CriterionCard } from "./CriterionCard";
+import { DuplicatePanel } from "./DuplicatePanel";
 import { GateEvidenceCard } from "./GateEvidenceCard";
 import { UnusualTextPanel } from "./UnusualTextPanel";
 import { WorkHistoryTable } from "./WorkHistoryTable";
@@ -21,6 +22,7 @@ function Assessed({ candidate }: { candidate: CandidateDetail }) {
   return (
     <>
       <CandidateHeader candidate={candidate} />
+      <DuplicatePanel duplicates={candidate.duplicates} />
       {candidate.unusualText.length > 0 && <UnusualTextPanel flags={candidate.unusualText} />}
       <section className="flex flex-col gap-md">
         <h3 className="font-headline text-headline-md text-primary">Scoring Criteria &amp; Verbatim Evidence</h3>
@@ -80,6 +82,7 @@ function NotAssessed({ candidate }: { candidate: NotAssessedCandidate }) {
             : `Could not be assessed: ${candidate.reason ?? "unknown reason"}. This file is not ranked and is never given a score of zero.`}
         </p>
       </section>
+      <DuplicatePanel duplicates={candidate.duplicates} />
       {candidate.unusualText.length > 0 && <UnusualTextPanel flags={candidate.unusualText} />}
     </>
   );

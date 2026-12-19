@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import { DuplicateBadge } from "@/components/ui/DuplicateBadge";
 import { GateBadge, RatingBadge, StatusBadge } from "@/components/ui/StatusBadge";
 import { cn, formatPoints } from "@/lib/format";
 import type { RankingGroup, RankingRow, ScoredRating } from "@/lib/types";
@@ -59,6 +60,11 @@ function CandidateRow({ row }: { row: RankingRow }) {
         <Link href={`/candidates/${row.id}`} title={row.name} className="block max-w-[150px] truncate hover:underline">
           {row.name}
         </Link>
+        {row.duplicates.length > 0 && (
+          <div className="mt-xs whitespace-nowrap">
+            <DuplicateBadge duplicates={row.duplicates} />
+          </div>
+        )}
       </td>
       <td className={cn(cell, "text-body-sm text-text-muted")}>
         <span title={row.fileName} className="block max-w-[120px] truncate">

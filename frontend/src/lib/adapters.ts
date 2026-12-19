@@ -8,6 +8,7 @@ import type {
   ApiBatchSummary,
   ApiCandidate,
   ApiCriterion,
+  ApiDuplicate,
   ApiEvidence,
   ApiGateResult,
   ApiRanking,
@@ -22,6 +23,7 @@ import type {
   ChatHistoryItem,
   Citation,
   CriterionEvidence,
+  DuplicateMatch,
   FileStatus,
   GateEvidence,
   NotAssessedCandidate,
@@ -76,6 +78,10 @@ export function formatDate(iso: string, withTime = false): string {
   });
 }
 
+export function toDuplicates(list: ApiDuplicate[] | undefined): DuplicateMatch[] {
+  return (list ?? []).map((d) => ({ id: String(d.candidate_id), fileName: d.file_name, label: d.label, reason: d.reason }));
+}
+
 export function toBatchSummary(b: ApiBatchSummary): BatchSummary {
   return {
     id: b.batch_id,
@@ -116,6 +122,7 @@ export function toUploadedFiles(files: ApiStatusFile[]): UploadedFile[] {
     status: fileStatus(f),
     unusualText: f.has_unusual_text,
     needsReview: Boolean(f.needs_review),
+    duplicates: toDuplicates(f.duplicates),
   }));
 }
 
@@ -127,6 +134,7 @@ export function toUnreadable(u: ApiUnreadable): UnreadableFile[] {
     reason: f.reason,
     uploadedAt: f.uploaded_at ? formatDate(f.uploaded_at, true) : "—",
     retryable: retryable.has(f.candidate_id),
+    duplicates: toDuplicates(f.duplicates),
   }));
 }
 
@@ -146,6 +154,7 @@ export function toRankingRows(r: ApiRanking): RankingRow[] {
     excelGate: row.excel_gate,
     total: row.total,
     reviewReasons: row.review_reasons,
+    duplicates: toDuplicates(row.duplicates),
   }));
 }
 
@@ -225,6 +234,7 @@ export function toCandidate(c: ApiCandidate): CandidateDetail | NotAssessedCandi
       fileName: c.file_name,
       status: c.status,
       reason: c.reason,
+      duplicates: toDuplicates(c.duplicates),
       unusualText: toUnusual(c.unusual_text),
     };
   }
@@ -248,6 +258,7 @@ export function toCandidate(c: ApiCandidate): CandidateDetail | NotAssessedCandi
     payroll: byKey.payroll?.points ?? "0.00",
     vendorAp: byKey.vendor_ap?.rating ?? "No",
     reviewReasons: c.review_reasons,
+    duplicates: toDuplicates(c.duplicates),
     unusualText: toUnusual(c.unusual_text),
     criteria: c.criteria.map((x) => toCriterion(x, c.file_name)),
     workHistory: c.jobs.map((j) => ({

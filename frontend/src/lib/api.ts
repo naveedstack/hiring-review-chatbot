@@ -64,6 +64,18 @@ export interface ApiBatchSummary {
   evaluation_date: string;
 }
 
+/**
+ * Another file in the batch that looks like the same resume or the same person. A flag for the
+ * reviewer only: it never changes a score or a rank. Decided by the backend.
+ */
+export interface ApiDuplicate {
+  candidate_id: number;
+  file_name: string;
+  kind: "same_file" | "same_text" | "same_person" | "possible";
+  label: string;
+  reason: string;
+}
+
 export interface ApiStatusFile {
   candidate_id: number;
   file_name: string;
@@ -76,6 +88,7 @@ export interface ApiStatusFile {
   group: 1 | 2 | null;
   needs_review: boolean | null;
   uploaded_at: string;
+  duplicates: ApiDuplicate[];
 }
 
 export interface ApiBatchStatus extends ApiBatchSummary {
@@ -104,6 +117,7 @@ export interface ApiRankingRow {
   total: string;
   needs_review: boolean;
   review_reasons: string[];
+  duplicates: ApiDuplicate[];
 }
 
 export interface ApiRanking {
@@ -114,6 +128,8 @@ export interface ApiRanking {
   assessed: number;
   not_assessed: number;
   evaluation_date: string;
+  /** Files in the batch (assessed or not) that match at least one other file. */
+  duplicate_files: number;
   rows: ApiRankingRow[];
 }
 
@@ -124,7 +140,13 @@ export interface ApiUnreadable {
   total_files: number;
   assessed: number;
   not_assessed: number;
-  files: { candidate_id: number; file_name: string; reason: string; uploaded_at: string | null }[];
+  files: {
+    candidate_id: number;
+    file_name: string;
+    reason: string;
+    uploaded_at: string | null;
+    duplicates: ApiDuplicate[];
+  }[];
   retryable: number[];
 }
 
@@ -183,6 +205,7 @@ interface ApiCandidateBase {
   status: string;
   unusual_text: ApiUnusual[];
   page_count: number;
+  duplicates: ApiDuplicate[];
 }
 
 export interface ApiCandidateAssessed extends ApiCandidateBase {

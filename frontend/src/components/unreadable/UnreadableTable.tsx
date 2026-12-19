@@ -1,3 +1,4 @@
+import { DuplicateBadge } from "@/components/ui/DuplicateBadge";
 import { Icon } from "@/components/ui/Icon";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { UnreadableFile } from "@/lib/types";
@@ -38,6 +39,7 @@ export function UnreadableTable({ files }: { files: UnreadableFile[] }) {
                 <td className="px-lg py-sm">
                   <div className="flex flex-col items-start gap-xs">
                     <NotScoredBadge />
+                    <DuplicateBadge duplicates={file.duplicates} />
                     {file.retryable && (
                       <StatusBadge tone="info" icon="refresh" iconSize={14} labelSize="sm">
                         Can be retried

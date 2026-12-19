@@ -30,8 +30,8 @@ def _tokens(name: str) -> list[str]:
     return name.split()
 
 
-def derive_family_name(name: str) -> str:
-    """Strip nicknames, suffixes and initials, then take the last remaining token (K1)."""
+def _name_tokens(name: str) -> list[str]:
+    """The words of a name without nicknames, suffixes and initials (K1)."""
     text = _PARENS_RE.sub(" ", name)
     text = _QUOTED_RE.sub(" ", text)
     # "Jane Doe, CPA, MBA" → drop everything after the first comma when it holds only suffixes.
@@ -48,9 +48,26 @@ def derive_family_name(name: str) -> str:
         if len(bare.rstrip(".")) == 1:  # middle/first initial
             continue
         kept.append(bare)
+    return kept
+
+
+def derive_family_name(name: str) -> str:
+    """Strip nicknames, suffixes and initials, then take the last remaining token (K1)."""
+    kept = _name_tokens(name)
     if not kept:
         return name.strip()
     return kept[-1]
+
+
+def person_key(name: str) -> str | None:
+    """Key for "is this the same name?" in duplicate detection (docs/ASSUMPTIONS.md DUP3).
+
+    Case, accents, punctuation, word order, nicknames, suffixes and initials are ignored, so
+    "Jane Q. Sample", "SAMPLE, Jane" and "Jane Sample, CPA" share a key. None for a name with fewer
+    than two words: one word is too little to compare. Never used for scoring or ranking.
+    """
+    words = sorted(w for w in (sort_key(tok) for tok in _name_tokens(name.replace(",", " "))) if w)
+    return " ".join(words) if len(words) >= 2 else None
 
 
 def family_name(name_as_written: str, llm_family_name: str | None = None) -> str:

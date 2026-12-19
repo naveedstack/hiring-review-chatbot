@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TableCard } from "@/components/ui/Card";
+import { DuplicateBadge } from "@/components/ui/DuplicateBadge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { FileStatus, UploadedFile } from "@/lib/types";
 
@@ -53,6 +54,9 @@ function Notes({ file }: { file: UploadedFile }) {
         Needs review
       </StatusBadge>,
     );
+  }
+  if (file.duplicates.length > 0) {
+    parts.push(<DuplicateBadge key="duplicate" duplicates={file.duplicates} />);
   }
   if (file.status.kind === "unreadable") {
     parts.push(

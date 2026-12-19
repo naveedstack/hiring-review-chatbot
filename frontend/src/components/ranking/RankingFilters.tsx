@@ -9,6 +9,7 @@ export interface RankingFilterState {
   degree: GateStatus | "all";
   excel: GateStatus | "all";
   needsReviewOnly: boolean;
+  duplicatesOnly: boolean;
 }
 
 export const initialFilters: RankingFilterState = {
@@ -17,6 +18,7 @@ export const initialFilters: RankingFilterState = {
   degree: "all",
   excel: "all",
   needsReviewOnly: false,
+  duplicatesOnly: false,
 };
 
 const selectClass =
@@ -95,11 +97,29 @@ export function RankingFilters({
         />
         <span className="font-label text-label-md text-on-surface">Needs review only</span>
       </label>
+      <label className="inline-flex items-center gap-xs px-md py-xs rounded-md border border-border bg-surface-subtle cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={value.duplicatesOnly}
+          onChange={(event) => set("duplicatesOnly", event.target.checked)}
+          className="rounded-sm border-border text-action focus:ring-action"
+        />
+        <span className="font-label text-label-md text-on-surface">Possible duplicates only</span>
+      </label>
     </section>
   );
 }
 
-export function filterRows<T extends { name: string; group: RankingGroup; degreeGate: GateStatus; excelGate: GateStatus; reviewReasons: string[] }>(
+export function filterRows<
+  T extends {
+    name: string;
+    group: RankingGroup;
+    degreeGate: GateStatus;
+    excelGate: GateStatus;
+    reviewReasons: string[];
+    duplicates: unknown[];
+  },
+>(
   rows: T[],
   filters: RankingFilterState,
 ): T[] {
@@ -110,6 +130,7 @@ export function filterRows<T extends { name: string; group: RankingGroup; degree
       (filters.group === "all" || row.group === filters.group) &&
       (filters.degree === "all" || row.degreeGate === filters.degree) &&
       (filters.excel === "all" || row.excelGate === filters.excel) &&
-      (!filters.needsReviewOnly || row.reviewReasons.length > 0),
+      (!filters.needsReviewOnly || row.reviewReasons.length > 0) &&
+      (!filters.duplicatesOnly || row.duplicates.length > 0),
   );
 }

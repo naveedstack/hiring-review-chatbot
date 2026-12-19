@@ -39,12 +39,13 @@ RANKING_HEADERS = (
     "Materials invoicing", "Materials invoicing points", "AR follow-through", "AR follow-through points",
     "Combined AR score (max 75)", "Payroll", "Payroll points", "Total (max 100)",
     "Vendor AP (0 points, not scored)", "Accounting degree gate", "Advanced Excel gate", "Both gates met",
-    "Needs review", "Review reasons",
+    "Needs review", "Review reasons", "Possible duplicate of",
 )
-_RANKING_WIDTHS = (7, 12, 30, 34, 12, 12, 12, 12, 14, 10, 10, 12, 14, 22, 22, 11, 10, 70)
+_RANKING_WIDTHS = (7, 12, 30, 34, 12, 12, 12, 12, 14, 10, 10, 12, 14, 22, 22, 11, 10, 70, 70)
+_RANKING_WRAPPED = {18, 19}
 
 NOT_ASSESSED_TITLE = "Could not be assessed (listed with the reason; never scored or ranked)"
-NOT_ASSESSED_HEADERS = ("File name", "Reason")
+NOT_ASSESSED_HEADERS = ("File name", "Reason", "Possible duplicate of")
 
 EVIDENCE_HEADERS = (
     "Rank", "Candidate name", "File name", "Item", "Rating or gate status", "Points", "How the evidence was used",
@@ -203,6 +204,11 @@ def _widths(ws: Worksheet, widths: tuple[int, ...]) -> None:
         ws.column_dimensions[get_column_letter(column)].width = width
 
 
+def duplicates_text(matches: list[dict]) -> str:
+    """The other files a file matches, with the kind and reason in words. A flag only (DUP1)."""
+    return "; ".join(f"{m['file_name']} ({m['label']}: {m['reason']})" for m in matches)
+
+
 def _yes_no(flag: bool) -> str:
     return "Yes" if flag else "No"
 
@@ -230,7 +236,8 @@ def _ranking_sheet(ws: Worksheet, data: dict) -> None:
     _put(ws, 3, 1, f"Evaluation date: {_long_date(data['evaluation_date'])}. Batch {data['batch_id']}, "
                    f"uploaded {data['created_at'][:10]}.")
     _put(ws, 4, 1, "Group 1 (both gates met) ranks above Group 2. Gates do not add or remove points. "
-                   "Vendor AP is shown and never added to the total. Decision support only: people decide.")
+                   "Vendor AP is shown and never added to the total. A possible duplicate is flagged only: "
+                   "it keeps its own row, score and rank. Decision support only: people decide.")
     header_row = 6
     _header(ws, header_row, RANKING_HEADERS)
     row = header_row
@@ -243,11 +250,12 @@ def _ranking_sheet(ws: Worksheet, data: dict) -> None:
             _points(c["ar_score"]), c["payroll"]["rating"], _points(c["payroll"]["points"]),
             _points(c["total"]), c["vendor_ap"]["rating"], c["degree_gate"], c["excel_gate"],
             _yes_no(c["both_gates_met"]), _yes_no(c["needs_review"]), "; ".join(c["review_reasons"]),
+            duplicates_text(c.get("duplicates", [])),
         )
         for column, value in enumerate(values, start=1):
             is_points = isinstance(value, float)
             _put(ws, row, column, value, number_format=_POINTS_FORMAT if is_points else None,
-                 alignment=_WRAP if column == len(values) else None)
+                 alignment=_WRAP if column in _RANKING_WRAPPED else None)
     last = get_column_letter(len(RANKING_HEADERS))
     ws.auto_filter.ref = f"A{header_row}:{last}{row}"
     ws.freeze_panes = ws.cell(row=header_row + 1, column=5)
@@ -256,7 +264,9 @@ def _ranking_sheet(ws: Worksheet, data: dict) -> None:
     _put(ws, row, 1, NOT_ASSESSED_TITLE, font=_BOLD)
     row += 1
     name_column = RANKING_HEADERS.index("File name") + 1  # under the table's own File name column
-    for column, title in zip((name_column, name_column + 1), NOT_ASSESSED_HEADERS):
+    duplicate_column = len(RANKING_HEADERS)  # under the table's own duplicate column
+    columns = (name_column, name_column + 1, duplicate_column)
+    for column, title in zip(columns, NOT_ASSESSED_HEADERS):
         _put(ws, row, column, title, font=_BOLD)
     files = data["not_assessed_files"]
     if not files:
@@ -264,6 +274,7 @@ def _ranking_sheet(ws: Worksheet, data: dict) -> None:
     for offset, f in enumerate(files, start=1):
         _put(ws, row + offset, name_column, f["file_name"])
         _put(ws, row + offset, name_column + 1, f["reason"])
+        _put(ws, row + offset, duplicate_column, duplicates_text(f.get("duplicates", [])), alignment=_WRAP)
     _widths(ws, _RANKING_WIDTHS)
 
 

@@ -45,8 +45,8 @@ be assessed. The sample resumes are not in the repository. Put them in `docs/Sam
 
 | Screen | What it shows |
 |---|---|
-| Upload | Drop or browse for PDFs, live progress for each file, and the files that could not be assessed |
-| Ranking | Candidates in rank order under their group, every score column, both gates, needs-review reasons, filters that only hide rows, and **Export to Excel** (Ranking, Evidence and Scoring Rules tabs) |
+| Upload | Drop or browse for PDFs, live progress for each file, the files that could not be assessed, and a flag on files that look like duplicates |
+| Ranking | Candidates in rank order under their group, every score column, both gates, needs-review reasons, filters that only hide rows, **Export to Excel** (Ranking, Evidence and Scoring Rules tabs), and a duplicate flag (same file, same resume text, same person, or possible duplicate) that never changes a score or rank |
 | Candidate | Each criterion's rating, points and missing fact, with the quote, file, section and page behind it; work history; gates; unusual text |
 | Could not be assessed | Each unreadable file with its reason. These files are never scored. |
 | Chat | Questions about one candidate or the whole batch. Each claim is labelled and cited. |
@@ -103,6 +103,7 @@ run; the results are in [frontend/FRONTEND_PLAN.md](frontend/FRONTEND_PLAN.md) u
 | `GET /api/batches/{id}/candidates/{cid}` | Full evidence: each criterion's rating, points, missing facts, quote, section, page, job, dates as written and calculated months; gates; unusual text |
 | `POST /api/batches/{id}/ask` | `{"question": "...", "candidate_id": optional}`. Answers with claims labelled Documented / Uncertain / Not found in reviewed documents. |
 | `GET /api/batches/{id}/answers[/{answer_id}]` | Q&A history; poll a long-running batch search |
+| (in the responses above) | `duplicates` on each ranking row, status file, unreadable file and candidate: the other files in the batch that look like the same resume or person, with the kind and the reason. A flag only. |
 | `GET /api/batches/{id}/export.xlsx` | Excel file for a finished batch with three tabs: Ranking, Evidence, Scoring Rules. Built from the stored scores, no AI call. |
 | `POST /api/batches/{id}/retry` | Re-run files that failed only because of the AI (e.g. the daily quota) |
 | `GET /api/health` | Health check |
@@ -120,11 +121,13 @@ run; the results are in [frontend/FRONTEND_PLAN.md](frontend/FRONTEND_PLAN.md) u
 ```
 backend/app/core/      pure logic: ingest, normalize, sections, dates, rules, scoring, ranking,
                        names, verify, prompts, schemas, extract, qa, export (the Excel file),
+                       duplicates (same file or same person, flag only),
                        llm (the only AI-SDK import)
 backend/app/db/        SQLModel tables and all database access (SQLite now, Postgres later)
 backend/app/services/  pipeline, background runner, Q&A orchestration, API read models
 backend/app/api/       thin FastAPI routes
-backend/tests/         709 tests: scoring, dates, ranking, verification, API, Q&A, export, injection traps
+backend/tests/         748 tests: scoring, dates, ranking, verification, API, Q&A, export, duplicates,
+                       injection traps
 frontend/src/app/      Next.js routes: upload, ranking, candidates/[id], could-not-be-assessed, chat,
                        scoring-rules
 frontend/src/components/   one folder per screen, plus layout (shell) and ui (shared pieces)

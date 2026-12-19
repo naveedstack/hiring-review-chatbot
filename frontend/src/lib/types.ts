@@ -37,6 +37,14 @@ export type FileStatus =
   | { kind: "queued" }
   | { kind: "unreadable"; reason: string };
 
+/** Another file in the batch that looks like the same resume or person. A flag only; never affects scoring. */
+export interface DuplicateMatch {
+  id: string;
+  fileName: string;
+  label: string;
+  reason: string;
+}
+
 export interface UploadedFile {
   id: string;
   fileName: string;
@@ -45,6 +53,7 @@ export interface UploadedFile {
   status: FileStatus;
   unusualText: boolean;
   needsReview: boolean;
+  duplicates: DuplicateMatch[];
 }
 
 export interface UnreadableFile {
@@ -53,6 +62,7 @@ export interface UnreadableFile {
   reason: string;
   uploadedAt: string;
   retryable: boolean;
+  duplicates: DuplicateMatch[];
 }
 
 export interface RankingRow {
@@ -71,6 +81,7 @@ export interface RankingRow {
   total: string;
   /** Empty when no human review is needed. */
   reviewReasons: string[];
+  duplicates: DuplicateMatch[];
 }
 
 export interface Citation {
@@ -158,6 +169,7 @@ export interface CandidateDetail {
   payroll: string;
   vendorAp: Rating;
   reviewReasons: string[];
+  duplicates: DuplicateMatch[];
   unusualText: UnusualTextFlag[];
   criteria: CriterionEvidence[];
   workHistory: WorkHistoryEntry[];
@@ -172,6 +184,7 @@ export interface NotAssessedCandidate {
   fileName: string;
   status: string;
   reason: string | null;
+  duplicates: DuplicateMatch[];
   unusualText: UnusualTextFlag[];
 }
 

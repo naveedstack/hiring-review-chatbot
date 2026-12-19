@@ -77,8 +77,8 @@ retried. If the API is down, every screen says so instead of showing an empty ba
   ratings, gates, totals, rank and explanations (tested with a fake AI, and checked with the real AI).
 - Chat refuses questions about protected characteristics before any AI call. The AI's wording in
   answers is made gender-neutral in code ("the candidate"). Quotes from the resume are never altered.
-- Names are shown exactly as written and used only for display and for the alphabetical tie-break
-  the rules require.
+- Names are shown exactly as written and used only for display, for the alphabetical tie-break
+  the rules require, and to flag a possible duplicate. That flag never changes a score or a rank.
 
 ## Resistance to instructions hidden in resumes
 
@@ -119,19 +119,35 @@ The export makes no AI call and computes nothing: it lays out the stored scores,
 compares it with the API row for row. Resume text is written as text cells, so a line that starts
 with "=" is shown as written and cannot run as a formula.
 
+## Optional feature built: duplicate detection
+
+Files that look like the same resume or the same person are flagged on the Upload, Ranking,
+Candidate and Could-not-be-assessed screens and in the Excel export, each with the reason:
+
+- **Same file:** identical bytes uploaded twice.
+- **Same resume text:** the same text in a different file.
+- **Same person:** the same name and a shared email address or phone number.
+- **Possible duplicate:** the same name alone, or a shared contact detail under a different name.
+
+It is a flag and nothing more. Every copy keeps its own row, score and rank, because the Scoring
+Rules do not say which copy should count; a person decides. Code finds the email addresses and
+phone numbers in the resume text. The AI is not asked for them, so no prompt changed and no score
+could move, and the API says which kind of detail matched without returning the address or number.
+On the 162 sample resumes nothing is flagged: no two files share a name, an address or a number.
+Limits: detection is within one batch, and phone numbers are compared only in the common ten-digit
+form.
+
 ## What I'd build next
 
 1. **Reviewer corrections** that recalculate the score, with an audit log. The table and endpoint
    design already exist.
-2. **Duplicate detection:** the same file twice (same hash), and the same person in two files
-   (name plus contact details).
-3. **OCR** for image-only PDFs, so they can be assessed instead of only listed.
-4. A small **labelled evaluation set** (rating per criterion per resume) to measure extraction
+2. **OCR** for image-only PDFs, so they can be assessed instead of only listed.
+3. A small **labelled evaluation set** (rating per criterion per resume) to measure extraction
    accuracy over prompt changes and the variation between runs, instead of spot checks.
-5. A **deployed** version: Postgres via `DATABASE_URL`, OpenAI via `LLM_PROVIDER`, background jobs in
+4. A **deployed** version: Postgres via `DATABASE_URL`, OpenAI via `LLM_PROVIDER`, background jobs in
    a proper queue. Everything so far ran on Gemini; the OpenAI path has not been run live.
-6. **A labelled check of the tag rules.** Code now checks the words of each excerpt before a tag can
+5. **A labelled check of the tag rules.** Code now checks the words of each excerpt before a tag can
    decide a rating or a gate (product named as what was invoiced, customer side of a reconciliation,
    degree level, a described Excel build). The word lists were tuned on this sample and on synthetic
-   cases; they need the labelled set from point 4 to measure what they miss.
-7. **Frontend tests.** The screens were checked by hand in the browser; there are no automated ones.
+   cases; they need the labelled set from point 3 to measure what they miss.
+6. **Frontend tests.** The screens were checked by hand in the browser; there are no automated ones.

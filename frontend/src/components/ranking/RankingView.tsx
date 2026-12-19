@@ -65,6 +65,7 @@ export function RankingView() {
                 view list
               </Link>
               ){data.complete ? "" : ` · still processing ${data.total_files - data.assessed - data.not_assessed}`}
+              {data.duplicate_files > 0 && ` · ${data.duplicate_files} files flagged as possible duplicates`}
             </span>
           ) : (
             "Group 1 (both gates met) ranks above Group 2; within each group, by total score."

@@ -32,6 +32,11 @@ Optional features (corrections, Excel export, duplicate detection) come after F8
 the backend builds; nothing is computed in the browser. Checked in the browser on the 162-resume
 batch: the click produced the .xlsx with the server's file name. Not exercised in the browser: the
 disabled state on a batch still processing and the error message.
+**Duplicate detection is built (2026-12-19):** a badge (Same file, Same resume text, Same person or
+Possible duplicate) on the Upload, Ranking and Could-not-be-assessed tables, a panel on the Candidate
+page that links to the other files with the reason, a "Possible duplicates only" filter and a count
+in the Ranking header. The backend decides every match; the browser only shows it. Checked in the
+browser on a 7-file batch of trap PDFs with two exact copies, and on the 162-resume batch (no flags).
 
 ## Status on 2026-12-19
 

@@ -137,6 +137,14 @@ def get_document(session: Session, sha256: str) -> Document | None:
     return session.get(Document, sha256)
 
 
+def document_texts(session: Session, sha256s: list[str]) -> dict[str, str]:
+    """Visible text of each ingested file, by hash (hashes with no document yet are left out)."""
+    if not sha256s:
+        return {}
+    stmt = select(Document.sha256, Document.text).where(Document.sha256.in_(sha256s))  # type: ignore[attr-defined]
+    return {sha: text for sha, text in session.exec(stmt)}
+
+
 def list_not_assessed(session: Session, batch_id: str) -> list[BatchFile]:
     return [f for f in list_batch_files(session, batch_id) if f.status == FILE_NOT_ASSESSED]
 
