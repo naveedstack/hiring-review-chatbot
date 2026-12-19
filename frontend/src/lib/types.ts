@@ -187,6 +187,8 @@ export interface Claim {
   citation: Citation | null;
   excerpt: string | null;
   note: string | null;
+  /** When a claim joins several conditions, each one with its own citation and quote. */
+  parts: { text: string; citation: Citation | null; excerpt: string | null }[];
 }
 
 export interface Answer {

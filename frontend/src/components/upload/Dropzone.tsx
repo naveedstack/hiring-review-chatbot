@@ -11,9 +11,12 @@ interface DropzoneProps {
   disabled?: boolean;
 }
 
-/** From a folder, keep PDFs and skip hidden system files (.DS_Store and the like). */
-function pdfsFromFolder(list: FileList): File[] {
-  return Array.from(list).filter((file) => !file.name.startsWith(".") && /\.pdf$/i.test(file.name));
+/**
+ * From a folder, send every file except hidden system files (.DS_Store and the like). A file that is
+ * not a PDF is sent too, so it is listed with its reason and never dropped silently.
+ */
+function filesFromFolder(list: FileList): File[] {
+  return Array.from(list).filter((file) => !file.name.startsWith("."));
 }
 
 export function Dropzone({ onFiles, disabled = false }: DropzoneProps) {
@@ -35,8 +38,16 @@ export function Dropzone({ onFiles, disabled = false }: DropzoneProps) {
   function handleDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     setDragging(false);
-    // A dropped folder arrives as one empty entry; only real files are sent.
-    const files = Array.from(event.dataTransfer.files).filter((file) => file.size > 0 || file.type !== "");
+    // A dropped folder arrives as a directory entry, which cannot be read here; every real file is
+    // sent, including an empty or non-PDF one, so that it is listed with its reason.
+    const items = Array.from(event.dataTransfer.items ?? []);
+    const files =
+      items.length > 0
+        ? items
+            .filter((item) => item.kind === "file" && !item.webkitGetAsEntry?.()?.isDirectory)
+            .map((item) => item.getAsFile())
+            .filter((file): file is File => file !== null)
+        : Array.from(event.dataTransfer.files);
     send(files, "No files were dropped. To upload a folder, use “Browse folder”.");
   }
 
@@ -110,7 +121,7 @@ export function Dropzone({ onFiles, disabled = false }: DropzoneProps) {
           // Non-standard but supported by every current browser.
           {...{ webkitdirectory: "", directory: "" }}
           onChange={(event) => {
-            if (event.target.files) send(pdfsFromFolder(event.target.files), "That folder has no PDF files.");
+            if (event.target.files) send(filesFromFolder(event.target.files), "That folder has no files.");
             event.target.value = "";
           }}
         />

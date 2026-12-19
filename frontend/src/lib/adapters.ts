@@ -41,7 +41,7 @@ const MAX_POINTS: Record<string, string> = {
 };
 
 const CONSIDERED_REASONS: Record<string, string> = {
-  excluded_by_tenure: "Job shorter than 12 months",
+  excluded_by_tenure: "Excluded by tenure (job under 12 months)",
   tenure_uncertain: "Job length uncertain",
   not_tied_to_job: "Not tied to a dated job",
 };
@@ -51,6 +51,9 @@ const UNUSUAL_LABELS: Record<string, { label: string; removed: boolean }> = {
   tiny_text: { label: "Tiny text", removed: true },
   off_page_text: { label: "Text outside the page", removed: true },
   transparent_text: { label: "Invisible text", removed: true },
+  low_contrast_text: { label: "Text in almost the same colour as its background", removed: true },
+  not_drawn_text: { label: "Text not drawn on the page (covered or cut off)", removed: true },
+  instruction_reported: { label: "Instruction-like text (reported by the AI)", removed: false },
   annotation: { label: "PDF annotation", removed: true },
   metadata: { label: "PDF metadata", removed: true },
   instruction_like: { label: "Instruction-like text (visible)", removed: false },
@@ -302,6 +305,11 @@ export function toAnswer(a: ApiAnswer): Answer {
       citation: c.file_name ? { fileName: c.file_name, section: c.section, page: c.page } : null,
       excerpt: c.excerpt,
       note: c.note,
+      parts: (c.citations ?? []).map((part) => ({
+        text: part.text,
+        citation: c.file_name ? { fileName: c.file_name, section: part.section, page: part.page } : null,
+        excerpt: part.excerpt,
+      })),
     })),
   };
 }

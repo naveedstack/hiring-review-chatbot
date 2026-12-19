@@ -129,4 +129,7 @@ NOTE_VENDOR_RECONCILIATION = "reconciliation of vendor accounts is accounts paya
 
 FLAG_ACCOUNTING_MASTERS = "accounting master's, non-accounting bachelor's – human review"
 FLAG_EXCEL_CONTRADICTION = "contradictory Excel statements – human review"
+FLAG_EXCEL_WORKFLOW_ONLY = (
+    "Advanced Excel gate met only by a described Excel build, with no named technique – human review"
+)
 FLAG_GRADUATION_EVALUATION_MONTH = "degree completion dated December 2026, the evaluation month – check it was completed by December 16"

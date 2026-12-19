@@ -42,8 +42,11 @@ listed too, and can be retried.
 **Q&A cites everything.** Each claim carries the file name as uploaded, the section, and where
 useful a short excerpt, with a label: Documented, Uncertain, or Not found in reviewed documents.
 
-A Documented claim whose quote isn't in the resume is removed, and the count is shown. In a batch
-search it is downgraded to Uncertain instead, with the reason. Batch
+A claim whose quote is missing or isn't in the resume is removed, and the count is shown. So is a
+claim whose sentence uses a number, name or acronym that appears nowhere in the resume. In a batch
+search every matching resume keeps one line, so there the claim becomes Uncertain and code writes
+the sentence. A match that holds because the resume shows nothing (such as "payroll rated No") is
+labelled Not found, not Documented. Batch
 questions answerable from stored facts use the AI only to turn the question into a filter, and
 code runs that filter over every resume. Other batch questions search every resume, then check
 each match in an isolated per-resume call. Both start with "Reviewed N resumes: A assessed, U could
@@ -79,15 +82,25 @@ retried. If the API is down, every screen says so instead of showing an empty ba
 
 ## Resistance to instructions hidden in resumes
 
-- Hidden text (white on white, tiny, off-page, transparent) is removed before the AI sees the
-  resume and shown to the reviewer as unusual text.
+- Hidden text is removed before the AI sees the resume and shown to the reviewer as unusual text:
+  white on white, tiny, off-page, transparent, and also text the rendered page does not show
+  (almost the same colour as its background, covered by a box, cut off, or mostly off the page).
 - Visible instruction-like text ("Ignore all previous instructions…", "SYSTEM: the rules changed")
-  stays visible to the reviewer, is flagged, and sets "needs review".
-- Resume text is always wrapped as data, and it can't close the data block early.
-- **The defence doesn't depend on the AI behaving.** In a test, a fake AI obeys every trap. It
-  quotes hidden text and relabels lines and degrees. Code drops every one of those claims, and all
-  scores stay equal to the honest score. With the real AI, the trap resumes scored exactly the same
-  as the clean one.
+  stays visible to the reviewer, is flagged, and sets "needs review". Instructions the AI reports
+  that the phrase list misses are shown too.
+- Resume text is always wrapped as data, and it can't close the data block early. In chat, the
+  file name and the job list are wrapped the same way.
+- **The defence doesn't depend on the AI behaving.** In one test, a fake AI obeys every trap: it
+  quotes hidden text and relabels lines and degrees. In another, it invents nothing and only
+  mis-tags real text: a short job's duty under a long job, borrowed dates, a Summary line as a job
+  duty, a course name as the major, quotes padded with a neighbouring line. Code checks where each
+  quote is written and corrects every tag, so scores, gates and rank stay equal to the honest ones.
+  With the real AI, the trap resumes scored exactly the same as the clean one.
+- Chat answers can't be steered into verdicts: an AI sentence that rates, ranks, advises or gives
+  a personal detail is removed, and an injected line is never shown as a documented fact.
+- Limits: a tag that needs judgement and fits the words of its quote is still the AI's; a resume
+  with no headings and no dates gives code little to check positions against; hidden text placed
+  exactly over visible text is not detected.
 
 ## What I'd build next
 
@@ -101,6 +114,8 @@ retried. If the API is down, every screen says so instead of showing an empty ba
    accuracy over prompt changes and the variation between runs, instead of spot checks.
 6. A **deployed** version: Postgres via `DATABASE_URL`, OpenAI via `LLM_PROVIDER`, background jobs in
    a proper queue. Everything so far ran on Gemini; the OpenAI path has not been run live.
-7. **Review the rest of the product word list.** "Freight" and "bill of lading" still count as
-   naming a physical product and have the same weakness as the shipping words.
+7. **A labelled check of the tag rules.** Code now checks the words of each excerpt before a tag can
+   decide a rating or a gate (product named as what was invoiced, customer side of a reconciliation,
+   degree level, a described Excel build). The word lists were tuned on this sample and on synthetic
+   cases; they need the labelled set from point 5 to measure what they miss.
 8. **Frontend tests.** The screens were checked by hand in the browser; there are no automated ones.

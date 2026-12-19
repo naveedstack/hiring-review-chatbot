@@ -374,7 +374,7 @@ Using PyMuPDF `get_text("dict")` spans:
 - near-white text (all RGB > 235) **with nothing dark behind it** — check against filled
   drawings (`page.get_drawings()`) and image boxes (`page.get_image_info()`); white text on a
   dark shape or image is normal design and must be kept;
-- font size < 4 pt;
+- font size < 5 pt;
 - text positioned outside the page rectangle;
 - text in annotations or metadata (report, never use as evidence).
  

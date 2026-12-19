@@ -42,17 +42,24 @@ class FileOutcome:
 REVIEW_UNUSUAL_TEXT = "Unusual or hidden text found in the file – see the unusual-text list"
 REVIEW_EMBEDDED = "Resume text contains instruction-like wording – ignored, human review"
 REVIEW_NAME = "Candidate name not found verbatim in the resume – shown from the file name"
+REVIEW_NOTHING_VERIFIED = ("The AI extraction returned nothing that could be verified in the resume – the 0.00 "
+                           "is not a finding; re-run or check by hand")
 
 
 def review_reasons(ingest: IngestResult, verified: VerifiedResume, score) -> list[str]:
     """Every reason a human should look at this candidate (PRD §7 "needs review")."""
     reasons = list(score.review_reasons)
+    facts = verified.facts
+    if not (facts.jobs or facts.education or facts.excel or facts.unattached_duties):
+        reasons.insert(0, REVIEW_NOTHING_VERIFIED)
     if ingest.unusual:
         reasons.append(REVIEW_UNUSUAL_TEXT)
     if verified.embedded_instructions:
         reasons.append(REVIEW_EMBEDDED)
     if not verified.name_verified:
         reasons.append(REVIEW_NAME)
+    # Evidence or dates the AI attached to a job other than the one they are written under (V17, V19).
+    reasons += [item["review"] for item in verified.adjustments + verified.dropped if item.get("review")]
     return list(dict.fromkeys(reasons))
 
 

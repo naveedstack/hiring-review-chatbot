@@ -432,9 +432,29 @@ def _field_text(e: EducationFact) -> str | None:
     return name.strip() if remaining else None
 
 
+# A major or concentration written inside the degree name: "…, Concentration in Accounting".
+_FIELD_MARKER_RE = re.compile(
+    r"\b(?:concentrat\w*|major(?:ing|ed)?|emphasis|speciali[sz]\w*|option|track)\b\s*(?:in|on|:|-|–)?\s*([^,;|()]*)",
+    re.IGNORECASE)
+# "Bachelor of Science, Accounting": the field alone after the degree name, not "Accounting Club".
+_FIELD_AFTER_COMMA_RE = re.compile(
+    r"\s*(?:in\s+)?account(?:ing|ancy)\s*(?:(?:and|&|/)\s*[\w ]{1,30})?\s*(?:\(.*\))?\s*$", re.IGNORECASE)
+
+
 def _is_accounting(e: EducationFact) -> bool:
-    text = _field_text(e)
-    return bool(text and _ACCOUNTING_RE.search(text))
+    """An explicit Accounting major or concentration (§7). A minor never counts (G3)."""
+    stated = [_MINOR_RE.sub(" ", _unspace(t)) for t in (e.major_text, e.concentration_text) if t and t.strip()]
+    if any(_ACCOUNTING_RE.search(t) for t in stated):
+        return True
+    name = _MINOR_RE.sub(" ", _unspace(e.degree_text or ""))
+    if any(_ACCOUNTING_RE.search(m.group(1)) for m in _FIELD_MARKER_RE.finditer(name)):
+        return True  # the Rules' own example: "B.A. in Business Administration, Concentration in Accounting"
+    if stated:
+        return False
+    first, *rest = name.split(",")
+    if _field_text(e) and _ACCOUNTING_RE.search(first):
+        return True
+    return any(_FIELD_AFTER_COMMA_RE.match(part) for part in rest)
 
 
 def _edu_ref(e: EducationFact) -> EvidenceRef:
@@ -502,7 +522,10 @@ def excel_gate(evidence: tuple[ExcelFact, ...]) -> GateResult:
         supporting = tuple(_x_ref(e) for e in evidence
                            if e.technique not in ("generic_mention", "states_no_excel"))
         only_g5 = not pivot_lookup and standalone <= rules.ASSUMPTION_G5_TECHNIQUES
+        # A described build with no named technique is the softest way to meet the gate (G8).
+        workflow_only = not pivot_lookup and standalone == {"substantiated_workflow"}
         return GateResult(gate, "Met", f"Concrete Excel techniques: {names}", supporting,
+                          (rules.FLAG_EXCEL_WORKFLOW_ONLY,) if workflow_only else (),
                           met_only_by_assumption_g5=only_g5)
     if "states_no_excel" in found:
         return GateResult(gate, "Documented mismatch", "The resume states the candidate does not use "

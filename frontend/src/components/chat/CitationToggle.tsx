@@ -7,9 +7,10 @@ import { formatCitation } from "@/lib/format";
 import type { Citation } from "@/lib/types";
 
 /**
- * Header row with a citation chip that shows or hides the verbatim quote.
+ * Header row with the citation (file · section · page), shown for every claim.
+ * With a quote the citation is a button that shows or hides the verbatim text; without one
+ * (for example "Not found", which cites all sections) it is plain text.
  * `children` is the content between the header and the quote (the summary line).
- * Without a quote, only the header and children are shown.
  */
 export function CitedItem({
   header,
@@ -43,6 +44,12 @@ export function CitedItem({
             <Icon name="format_quote" className="text-[14px]" />
             <span>{formatCitation(citation!)}</span>
           </button>
+        )}
+        {!hasQuote && citation && (
+          <span className="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-surface-subtle border border-border font-body text-body-sm text-text-secondary">
+            <Icon name="description" className="text-[14px]" />
+            <span>{formatCitation(citation)}</span>
+          </span>
         )}
       </div>
       {children}

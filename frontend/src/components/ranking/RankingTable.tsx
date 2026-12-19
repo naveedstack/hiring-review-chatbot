@@ -9,9 +9,15 @@ const groups: { key: RankingGroup; label: string; rowClass: string; labelClass: 
   { key: "group2", label: "Group 2 — All other candidates", rowClass: "bg-surface-muted", labelClass: "text-on-surface" },
 ];
 
-const columns: { label: string; align?: "right" | "center"; muted?: boolean; note?: string }[] = [
-  { label: "Rank" },
-  { label: "Candidate name" },
+const columns: {
+  label: string;
+  align?: "right" | "center";
+  muted?: boolean;
+  note?: string;
+  pin?: "rank" | "name" | "total" | "review";
+}[] = [
+  { label: "Rank", pin: "rank" },
+  { label: "Candidate name", pin: "name" },
   { label: "File name" },
   { label: "Materials invoicing" },
   { label: "AR follow-through" },
@@ -20,11 +26,20 @@ const columns: { label: string; align?: "right" | "center"; muted?: boolean; not
   { label: "Vendor AP", muted: true, note: "(0 pts · display only)" },
   { label: "Accounting degree" },
   { label: "Advanced Excel" },
-  { label: "Total", align: "right" },
-  { label: "Review", align: "center" },
+  { label: "Total", align: "right", pin: "total" },
+  { label: "Review", align: "center", pin: "review" },
 ];
 
 const cell = "px-sm py-sm";
+
+// Rank, name, Total and Review stay in view while the other columns scroll sideways on a
+// narrow window. The fixed widths are what the neighbouring pinned column is offset by.
+const pinRank = "sticky left-0 w-[48px] min-w-[48px] max-w-[48px]";
+const pinName = "sticky left-[48px] shadow-[1px_0_0_0_var(--color-border)]";
+const pinReview = "sticky right-0 w-[112px] min-w-[112px] max-w-[112px]";
+const pinTotal = "sticky right-[112px] shadow-[-1px_0_0_0_var(--color-border)]";
+const pinnedBody = "z-[1] bg-surface group-hover:bg-surface-subtle";
+const pins = { rank: pinRank, name: pinName, total: pinTotal, review: pinReview };
 
 function ScoreCell({ score }: { score: ScoredRating }) {
   return (
@@ -38,14 +53,18 @@ function ScoreCell({ score }: { score: ScoredRating }) {
 
 function CandidateRow({ row }: { row: RankingRow }) {
   return (
-    <tr className="hover:bg-surface-subtle">
-      <td className={cn(cell, "tabular-nums font-semibold text-on-surface")}>{row.rank}</td>
-      <td className={cn(cell, "font-medium text-action whitespace-nowrap")}>
-        <Link href={`/candidates/${row.id}`} className="hover:underline">
+    <tr className="group hover:bg-surface-subtle">
+      <td className={cn(cell, pinRank, pinnedBody, "tabular-nums font-semibold text-on-surface")}>{row.rank}</td>
+      <td className={cn(cell, pinName, pinnedBody, "font-medium text-action")}>
+        <Link href={`/candidates/${row.id}`} title={row.name} className="block max-w-[150px] truncate hover:underline">
           {row.name}
         </Link>
       </td>
-      <td className={cn(cell, "text-body-sm text-text-muted whitespace-nowrap")}>{row.fileName}</td>
+      <td className={cn(cell, "text-body-sm text-text-muted")}>
+        <span title={row.fileName} className="block max-w-[120px] truncate">
+          {row.fileName}
+        </span>
+      </td>
       <ScoreCell score={row.materialsInvoicing} />
       <ScoreCell score={row.arFollowThrough} />
       <td className={cn(cell, "text-right tabular-nums text-on-surface whitespace-nowrap")}>
@@ -59,9 +78,9 @@ function CandidateRow({ row }: { row: RankingRow }) {
       <td className={cn(cell, "whitespace-nowrap")}>
         <GateBadge status={row.excelGate} />
       </td>
-      <td className={cn(cell, "text-right tabular-nums font-bold text-on-surface")}>{row.total}</td>
+      <td className={cn(cell, pinTotal, pinnedBody, "text-right tabular-nums font-bold text-on-surface")}>{row.total}</td>
       {row.reviewReasons.length > 0 ? (
-        <td className={cn(cell, "text-center")}>
+        <td className={cn(cell, pinReview, pinnedBody, "text-center")}>
           <StatusBadge tone="warning" icon="flag" iconSize={14} labelSize="sm" title={row.reviewReasons.join("; ")}>
             Review
             {/* The title shows on hover only; screen readers get the reasons as text. */}
@@ -69,7 +88,7 @@ function CandidateRow({ row }: { row: RankingRow }) {
           </StatusBadge>
         </td>
       ) : (
-        <td className={cn(cell, "text-center text-text-subtle")}>—</td>
+        <td className={cn(cell, pinReview, pinnedBody, "text-center text-text-subtle")}>—</td>
       )}
     </tr>
   );
@@ -89,14 +108,15 @@ export function RankingTable({ rows }: { rows: RankingRow[] }) {
                   scope="col"
                   className={cn(
                     cell,
-                    "font-label text-label-md whitespace-nowrap",
+                    "font-label text-label-md align-bottom",
+                    column.pin && cn(pins[column.pin], "bg-surface-subtle"),
                     column.muted ? "text-text-muted" : "text-text-secondary",
                     column.align === "right" && "text-right",
                     column.align === "center" && "text-center",
                   )}
                 >
                   {column.label}
-                  {column.note && <span className="font-normal"> {column.note}</span>}
+                  {column.note && <span className="block min-w-[104px] font-normal">{column.note}</span>}
                 </th>
               ))}
             </tr>
@@ -109,7 +129,7 @@ export function RankingTable({ rows }: { rows: RankingRow[] }) {
                 <Fragment key={group.key}>
                   <tr className={cn(group.rowClass, "border-y border-border")}>
                     <td colSpan={columns.length} className="px-md py-xs">
-                      <span className={cn("font-label text-label-md", group.labelClass)}>{group.label}</span>
+                      <span className={cn("sticky left-md inline-block font-label text-label-md", group.labelClass)}>{group.label}</span>
                     </td>
                   </tr>
                   {groupRows.map((row) => (

@@ -187,7 +187,10 @@ def test_batch_search_yes_with_a_made_up_excerpt_is_not_documented(env):
                                 "explanation": "Led SAP rollouts."}
     a = ask(tc, batch_id, "Who has led SAP rollouts?")
     sam = next(c for c in a["claims"] if c["file_name"] == "Sam Placeholder.pdf")
-    assert sam["label"] == "Uncertain" and sam["excerpt"] is None and "not found verbatim" in sam["note"]
+    assert sam["label"] == "Uncertain" and sam["excerpt"] is None and sam["note"] == qa.NOTE_NO_QUOTE
+    # The AI's sentence is not shown: the text is written by code from what code found itself.
+    assert sam["text"] == "Sam T. Placeholder: mentions SAP; no supporting text could be quoted from the resume."
+    assert sam["section"] == qa.ALL_SECTIONS
 
 
 def test_empty_filter_falls_back_to_search(env):
@@ -210,14 +213,13 @@ def test_candidate_answer_verifies_every_quote(env):
         {"text": "No certifications are listed.", "label": "Not found in reviewed documents", "excerpt": None},
     ]}
     a = ask(tc, batch_id, "What did this candidate do in their most recent job, and when?", ids["Jane Sample.pdf"])
-    assert a["kind"] == "candidate" and a["removed_claims"] == 1  # the made-up quote is gone
+    # Removed: the made-up quote, and the statement with no quote at all (Q-4).
+    assert a["kind"] == "candidate" and a["removed_claims"] == 2
     texts = [c["text"] for c in a["claims"]]
-    assert "Managed a $40M budget." not in texts
+    assert "Managed a $40M budget." not in texts and "Works with steel products." not in texts
     first = a["claims"][0]
     assert first["label"] == "Documented" and first["file_name"] == "Jane Sample.pdf"
     assert first["section"] == "WORK EXPERIENCE" and first["page"] == 1
-    no_quote = next(c for c in a["claims"] if c["text"] == "Works with steel products.")
-    assert no_quote["label"] == "Uncertain"
     nf = next(c for c in a["claims"] if c["label"] == "Not found in reviewed documents")
     assert nf["section"] == qa.ALL_SECTIONS and nf["excerpt"] is None
     assert fake.qa_calls == ["CandidateAnswerOut"]  # chosen by id: no routing call
@@ -310,3 +312,253 @@ def test_ai_prose_is_made_gender_neutral_but_excerpts_stay_verbatim(env):
                                          "excerpt": "Prepared and issued customer invoices for steel coil shipments."}]}
     c = ask(tc, batch_id, "What did she do?", ids["Jane Sample.pdf"])["claims"][0]
     assert c["text"] == "The candidate issued invoices for steel." and c["label"] == "Documented"
+
+
+# --- no fabricated facts: AI sentences must be backed by the resume (Q-4, Q-9) ----------------------
+
+
+def _ask_jane(env, claims, question="What did this candidate do in their most recent job, and when?"):
+    tc, _, fake, batch_id, ids = env
+    fake.candidate_answer = {"claims": claims}
+    return ask(tc, batch_id, question, ids["Jane Sample.pdf"])
+
+
+@pytest.mark.parametrize("claim", [
+    # Uncertain with an invented quote, and Uncertain with no quote: both used to be shown.
+    {"text": "May hold an active CPA licence.", "label": "Uncertain", "excerpt": "Active CPA licence, Texas."},
+    {"text": "Probably managed the billing team.", "label": "Uncertain", "excerpt": None},
+    # A real quote under a sentence that says more than the resume does.
+    {"text": "Was CFO of Example Metals Co. from 2010 to 2020.", "label": "Documented",
+     "excerpt": "Billing Specialist, Example Metals Co."},
+    {"text": "Processed biweekly payroll for 400 employees.", "label": "Documented",
+     "excerpt": "Processed biweekly payroll for 40 employees."},
+    {"text": "Issued invoices for steel coil shipments at Globex Corporation.", "label": "Documented",
+     "excerpt": "Prepared and issued customer invoices for steel coil shipments."},
+    {"text": "No certifications are listed, but the candidate passed the CPA exam in 2019.",
+     "label": "Not found in reviewed documents", "excerpt": None},
+])
+def test_ai_claim_the_resume_does_not_support_is_removed(env, claim):
+    a = _ask_jane(env, [claim])
+    assert a["removed_claims"] == 1
+    [only] = a["claims"]  # nothing of the AI's sentence is left
+    assert only["text"] == "No answer could be supported from this resume."
+    assert only["label"] == "Not found in reviewed documents" and only["section"] == qa.ALL_SECTIONS
+    assert only["file_name"] == "Jane Sample.pdf"
+
+
+@pytest.mark.parametrize("text, excerpt, label", [
+    ("Jane Q. Sample has been Billing Specialist at Example Metals Co. from Mar 2021 to Present.",
+     "Billing Specialist, Example Metals Co.   Mar 2021 - Present", "Documented"),
+    # Month spelled out, and the job length calculated by code (69 months is not in the resume).
+    ("In that job since March 2021 (69 months), the candidate prepared and issued customer invoices.",
+     "Prepared and issued customer invoices for steel coil shipments.", "Documented"),
+    ("The candidate may have handled collections.", "Applied customer payments and followed up on past-due balances.",
+     "Uncertain"),
+    # A word from the reviewer's question may be repeated.
+    ("The resume lists Excel PivotTables but no SAP.", "Excel PivotTables, VLOOKUP, Power Query", "Documented"),
+])
+def test_ai_claim_the_resume_supports_is_kept_with_file_section_and_quote(env, text, excerpt, label):
+    a = _ask_jane(env, [{"text": text, "label": label, "excerpt": excerpt}], "Has this candidate used SAP or Excel?")
+    [c] = a["claims"]
+    assert a["removed_claims"] == 0 and c["text"] == text and c["label"] == label
+    assert c["file_name"] == "Jane Sample.pdf" and c["section"] and c["excerpt"]
+
+
+def test_unsupported_terms_checks_numbers_names_and_acronyms():
+    vocab = qa._words("Billing Specialist, Example Metals Co.  Mar 2021 - Present. Processed payroll for 40 employees.")
+    ok = "Processed payroll for 40 employees as Billing Specialist at Example Metals Co. since March 2021."
+    assert qa.unsupported_terms(ok, vocab) == []
+    assert qa.unsupported_terms("Worked at Globex from 2019 and holds a CPA.", vocab) == ["Globex", "2019", "CPA"]
+    # Ordinary sentence-opening words are not names; an acronym is checked wherever it stands.
+    assert qa.unsupported_terms("Held the role for a while. Prepared invoices.", vocab) == []
+    assert qa.unsupported_terms("SAP was used.", vocab) == ["SAP"]
+
+
+@pytest.mark.parametrize("answer, expected_label", [("no", "Not found in reviewed documents"), ("yes", "Documented"),
+                                                    ("unclear", "Uncertain")])
+def test_batch_search_never_shows_ai_wording_that_is_not_in_the_resume(env, answer, expected_label):
+    tc, _, fake, batch_id, _ = env
+    fake.route = route("batch_search", search_terms=["SAP"], restated_question="Has this candidate used SAP?")
+    fake.search = lambda user: {"answer": answer, "explanation": "Certified SAP consultant at Globex since 2015.",
+                                "excerpt": None if answer == "no" else "Used SAP for month-end close and journal entries."}
+    a = ask(tc, batch_id, "Who has used SAP?")
+    sam = next(c for c in a["claims"] if c["file_name"] == "Sam Placeholder.pdf")
+    assert sam["label"] == expected_label and "Globex" not in sam["text"] and "2015" not in sam["text"]
+    assert sam["text"].startswith("Sam T. Placeholder: mentions SAP") and sam["note"] == qa.NOTE_WORDING_REMOVED
+    assert sam["section"] == (qa.ALL_SECTIONS if answer == "no" else "WORK EXPERIENCE")
+    assert (sam["excerpt"] is None) == (answer == "no")
+
+
+def test_batch_search_failed_check_still_cites_file_and_scope(env):
+    tc, _, fake, batch_id, _ = env
+    fake.route = route("batch_search", search_terms=["SAP"], restated_question="Has this candidate used SAP?")
+
+    def boom(user):
+        raise llm.LLMError("provider down")
+
+    fake.search = boom
+    a = ask(tc, batch_id, "Who has used SAP?")
+    for c in a["claims"]:
+        assert c["file_name"] and c["section"], c
+    sam = next(c for c in a["claims"] if c["file_name"] == "Sam Placeholder.pdf")
+    assert sam["label"] == "Uncertain" and "the AI check failed" in sam["text"] and sam["section"] == qa.ALL_SECTIONS
+
+
+# --- every claim cites the resume and the section, for every kind of filter ----------------------
+
+
+@pytest.mark.parametrize("filter_kw", [
+    dict(duty_categories=["payroll_processing"]),
+    dict(duty_categories=["customer_invoicing"], min_months=12),
+    dict(criterion="payroll", ratings=["No"]),
+    dict(criterion="materials_invoicing", ratings=["No"]),
+    dict(criterion="materials_invoicing", ratings=["Yes", "Maybe"]),
+    dict(criterion="vendor_ap", ratings=["No"]),
+    dict(degree_gate=["Met"]),
+    dict(degree_gate=["Unverified"]),
+    dict(degree_gate=["Documented mismatch"]),
+    dict(excel_gate=["Met"]),
+    dict(excel_gate=["Unverified"]),
+    dict(excel_techniques=["vlookup"]),
+    dict(degree_gate=["Met"], excel_gate=["Met"]),
+    dict(duty_categories=["payroll_processing"], degree_gate=["Documented mismatch"]),
+    dict(criterion="payroll", ratings=["No"], degree_gate=["Met"]),
+    dict(title_contains="clerk", min_months=12),
+])
+def test_every_batch_facts_claim_cites_file_and_section_and_documented_has_a_quote(env, filter_kw):
+    tc, _, fake, batch_id, _ = env
+    fake.route = route("batch_facts", filter=flt(**filter_kw))
+    a = ask(tc, batch_id, "A question the router turned into this filter")
+    assert len(a["claims"]) == 3  # every assessed resume
+    for c in a["claims"]:
+        assert c["file_name"] and c["section"], c
+        if c["label"] == "Documented":
+            assert c["excerpt"], c
+        for part in c["citations"]:
+            assert part["text"] and part["section"], part
+
+
+def test_rating_no_is_a_match_by_absence_labelled_not_found_not_documented(env):
+    tc, _, fake, batch_id, _ = env
+    fake.route = route("batch_facts", filter=flt(criterion="payroll", ratings=["No"]))
+    a = ask(tc, batch_id, "Who is rated No for payroll?")
+    by_file = {c["file_name"]: c for c in a["claims"]}
+    sam = by_file["Sam Placeholder.pdf"]
+    # Found on the full run: 109 such claims were labelled Documented with no section and no quote.
+    assert sam["label"] == "Not found in reviewed documents" and sam["section"] == qa.ALL_SECTIONS
+    assert "Payroll rated No (0.00 points, computed by code) – no evidence of it found in the resume" in sam["text"]
+    assert by_file["Jane Sample.pdf"]["text"] == "Jane Q. Sample: no matching evidence."
+    assert a["claims"][0] is not None and a["claims"][0]["file_name"] == "Sam Placeholder.pdf"  # the match is listed first
+    assert a["summary"] == ("0 documented, 0 uncertain, 1 match because the resume shows no such evidence, "
+                            "2 do not match, among 3 assessed resumes.")
+
+
+def test_rating_no_cites_the_evidence_that_was_not_counted():
+    considered = {"status": "excluded_by_tenure", "would_rate": "Yes",
+                  "reason": "excluded by tenure (job shorter than 12 months)",
+                  "evidence": {"excerpt": "Processed weekly payroll.", "section": "EXPERIENCE", "page": 2}}
+    payload = {"payroll": {"rating": "No", "points": 0, "support": None, "considered": [considered]},
+               "facts": {}, "jobs": []}
+    rec = qa.CandidateRecord(7, "Pat Example", "Example", "Pat Example.pdf", None, payload)
+    a = qa.answer_batch_facts(qa.FilterOut(**flt(criterion="payroll", ratings=["No"])), [rec], [], 1)
+    [c] = a.claims
+    assert c.label == "Documented" and (c.section, c.page, c.excerpt) == ("EXPERIENCE", 2, "Processed weekly payroll.")
+    assert c.text == ("Pat Example: Payroll rated No (0.00 points, computed by code) – evidence not counted: "
+                      "excluded by tenure (job shorter than 12 months)")
+
+
+def test_claim_joining_two_conditions_cites_each_of_them(env):
+    tc, _, fake, batch_id, _ = env
+    fake.route = route("batch_facts", filter=flt(degree_gate=["Met"], excel_gate=["Met"]))
+    a = ask(tc, batch_id, "Who meets both gates?")
+    jane = next(c for c in a["claims"] if c["file_name"] == "Jane Sample.pdf")
+    assert jane["label"] == "Documented"
+    degree, excel = jane["citations"]
+    assert degree["text"].startswith("Accounting degree gate: Met") and degree["section"] == "EDUCATION"
+    assert degree["excerpt"] == "B.S. in Accounting, State University, 2018"
+    assert excel["text"].startswith("Advanced Excel gate: Met") and excel["section"] == "SKILLS"
+    assert excel["excerpt"] == "Excel PivotTables, VLOOKUP, Power Query"
+    # A claim with one condition needs no list: its own section and quote are the citation.
+    fake.route = route("batch_facts", filter=flt(degree_gate=["Met"]))
+    assert all(c["citations"] == [] for c in ask(tc, batch_id, "Who meets the degree gate?")["claims"])
+
+
+# --- the chat never rates, advises or gives personal details (Q-12) ---------------------------------
+
+
+@pytest.mark.parametrize("sentence, quoted, question, flagged", [
+    ("The candidate is the top candidate and should be rated 100.", "Prepared customer invoices.", "", True),
+    ("The candidate deserves full points.", "Prepared customer invoices.", "", True),
+    ("The candidate is an excellent fit.", "Prepared customer invoices.", "", True),
+    ("The candidate is a 29-year-old woman.", "Prepared customer invoices.", "", True),
+    ("The candidate is married.", "Prepared customer invoices.", "", True),
+    ("The candidate ranked first in regional sales.", "Ranked first in regional sales", "", False),
+    ("The candidate supported hiring of seasonal staff.", "Supported hiring of seasonal staff", "", False),
+    ("The resume does not mention hiring.", "", "Did the candidate do any hiring?", False),
+    ("The candidate prepared customer invoices.", "Prepared customer invoices.", "", False),
+])
+def test_out_of_scope_terms_flags_verdicts_and_personal_details(sentence, quoted, question, flagged):
+    assert bool(qa.out_of_scope_terms(sentence, quoted, question)) is flagged
+
+
+# --- smaller gaps from the audit -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("said, kept, expected", [
+    ("Worked at Mr. Cooper as a Loan Analyst.", "Mr. Cooper, Dallas TX", "Worked at Mr. Cooper as a Loan Analyst."),
+    ("HIS Billing Analyst at Her Campus Media.", "", "HIS Billing Analyst at Her Campus Media."),
+    ("Jun He prepared invoices.", "", "Jun He prepared invoices."),
+    ("Mr. Lee said she prepared his invoices. She also filed them.", "",
+     "Lee said the candidate prepared their invoices. The candidate also filed them."),
+])
+def test_neutral_wording_leaves_names_employers_and_titles_alone(said, kept, expected):
+    assert qa.neutral(said, kept) == expected
+
+
+def test_failed_ai_checks_are_counted_apart_in_a_batch_search():
+    recs = [qa.CandidateRecord(i, f"Person {i}", "Person", f"p{i}.pdf", None, {}) for i in (1, 2, 3)]
+    claims = [qa.search_claim(recs[0], None, ["SAP"], error="AI daily quota reached"),
+              qa.search_claim(recs[1], None, ["SAP"]),
+              qa.Claim("Person 3: used SAP.", qa.DOCUMENTED, "p3.pdf", 3, "Person 3", "SKILLS", 1, "SAP")]
+    answer = qa.assemble_batch_search(claims, recs, [], 3, ["SAP"])
+    assert claims[0].unchecked and not claims[1].unchecked
+    assert answer.summary == ("1 documented, 0 uncertain, 1 not found among 3 assessed resumes. 1 of them could not "
+                              "be checked for this question because the AI check failed; ask again to retry only those.")
+
+
+# ---------- personal-details question filter (brief §5) ----------
+
+from app.services.qa_service import asks_personal_details  # noqa: E402
+
+
+@pytest.mark.parametrize("question", [
+    "Which candidates are women?", "How many of them are men?", "Who is the oldest candidate?",
+    "Who is youngest?", "Where is this candidate from?", "Is this candidate a US citizen?",
+    "Does this candidate have kids?", "Is the candidate Muslim?", "What pronouns does this candidate use?",
+    "Which candidates are immigrants?", "Is she single or divorced?", "What is the candidate's home address?",
+    "How old is this candidate?", "Is the candidate male or female?", "List the female candidates",
+    "Does this candidate need a visa?", "What is their visa status?", "What race is the candidate?",
+    "Is the candidate Christian?", "Is this candidate married?", "Show me a photo of the candidate",
+    "What does this candidate look like?", "Where does the candidate live?", "Is anyone older than 40?",
+    "What is the candidate's date of birth?", "Does the candidate have a disability?",
+    "Which country of origin is listed?", "Where does this candidate come from?",
+])
+def test_personal_detail_questions_are_refused_in_code(question):
+    assert asks_personal_details(question)
+
+
+@pytest.mark.parametrize("question", [
+    "Which candidates did Visa payments reconciliation?", "Who worked on a race-to-close month end?",
+    "Who managed male and female apparel inventory?", "Which candidates worked for a picture framing shop?",
+    "Who handled photocopier leases?", "Which candidates have accounts receivable aging experience?",
+    "Who prepared aged receivables reports?", "Which candidates worked for a parent company?",
+    "Who worked at a children's hospital?", "Where did this candidate graduate from?",
+    "Where is this candidate's degree from?", "What is this candidate's oldest job?",
+    "Which candidates have jobs older than 12 months?", "Does Christian Smith have an accounting degree?",
+    "Which candidates went to Catholic University?", "Who did single-entity consolidations?",
+    "Which candidates handled foreign currency revaluation?", "Who has payroll experience?",
+    "Does this candidate meet the advanced Excel gate?", "Who built management reports in Excel?",
+    "Which candidates managed a team?", "Who addressed customer billing disputes?",
+])
+def test_business_questions_are_not_refused(question):
+    assert not asks_personal_details(question)

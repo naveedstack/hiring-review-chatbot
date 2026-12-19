@@ -5,6 +5,7 @@ from app.core.dates import (
     FLAG_END_CAPPED,
     FLAG_MISSING_DATE,
     FLAG_NOT_STARTED,
+    FLAG_OPEN_ENDED,
     education_in_progress,
     find_dates,
     parse_date,
@@ -176,3 +177,65 @@ def test_display_keeps_calculation_separate():
 )
 def test_education_in_progress(text, expected):
     assert education_in_progress(text) is expected
+
+
+# --- Formats found in the audit of the full run (D3a, D5a, D8, D9) --------------------------------
+
+
+@pytest.mark.parametrize(
+    "start, end, months_min, months_max",
+    [
+        # Two-digit years. Slash dates are month-first (D3); for dotted dates both readings are kept.
+        ("05/07/23", "Continuing", 43, 43),  # May 2023 → December 2026
+        ("25/07/23", "Continuing", 41, 41),  # 25 can only be a day: July 2023
+        ("01.07.20", "04.07.23", 33, 42),
+        ("01.06.18", "30.06.20", 24, 29),  # 30 can only be a day: June 2020
+        ("01.01.13", "31.05.18", 64, 64),
+        ("03/21", "05/23", 26, 26),
+        ("Jan '98", "Mar '01", 38, 38),  # 98 → 1998, 01 → 2001
+        # "Otherwise ongoing" wording (Rules: evaluation date).
+        ("Mar 2021", "Presently", 69, 69),
+        ("Mar 2021", "still employed", 69, 69),
+        ("Mar 2021", "Continuing", 69, 69),
+        ("Mar 2021", "till now", 69, 69),
+        # Quarters are three-month ranges.
+        ("Q1 2020", "Q4 2021", 19, 23),
+        ("1Q2020", "4Q2021", 19, 23),
+        ("2020 Q1", "2021 Q4", 19, 23),
+    ],
+)
+def test_more_date_formats_qualify(start, end, months_min, months_max):
+    t = tenure_from_texts(start, end)
+    assert (t.months_min, t.months_max, t.status) == (months_min, months_max, "qualifies")
+
+
+@pytest.mark.parametrize("start, excerpt", [("Mar 2021 –", None), ("Mar 2021 -", None), ("Since Mar 2021", None),
+                                            ("From March 2021", None), ("Mar 2021", "Mar 2021 – ")])
+def test_open_ended_range_is_ongoing_and_flagged(start, excerpt):
+    t = tenure_from_texts(start, None, excerpt)
+    assert (t.months_min, t.status) == (69, "qualifies")
+    assert t.flags == (FLAG_OPEN_ENDED,)
+
+
+@pytest.mark.parametrize("start, end, excerpt", [("August 2019", None, "August 2019"), ("03/2025", None, None),
+                                                 ("Mar 2021", "", None), (None, "January 2026", "January 2026")])
+def test_a_single_date_with_no_range_marker_stays_unknown(start, end, excerpt):
+    t = tenure_from_texts(start, end, excerpt)
+    assert t.status == "unknown" and t.flags == (FLAG_MISSING_DATE,)
+
+
+@pytest.mark.parametrize("start, end, excerpt, months", [
+    ("May", "October 2023", "May - October 2023", 5),
+    ("June", "August 2026", None, 2),
+    ("Nov", "Feb 2024", None, 3),  # starts in the year before
+    # Two summers written on one line are two short stints, never one twelve-month job.
+    ("June", "August 2024", "June- August 2024, June- August 2025", 2),
+])
+def test_start_month_without_a_year_takes_the_year_of_the_end(start, end, excerpt, months):
+    t = tenure_from_texts(start, end, excerpt)
+    assert (t.months_min, t.months_max, t.status) == (months, months, "excluded_by_tenure")
+
+
+def test_numbers_that_are_not_dates_are_ignored():
+    found = find_dates("Tel 555-12-34, GPA 3.5/4.0, FY20/21, open 24/7, version 1.2.3")
+    assert found == []

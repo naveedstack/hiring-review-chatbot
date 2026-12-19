@@ -21,7 +21,7 @@ function TenureBadge({ status }: { status: TenureStatus }) {
     case "excluded_by_tenure":
       return (
         <StatusBadge tone="neutral" icon="remove_circle_outline" iconSize={14}>
-          Under 12 months — not counted
+          Excluded by tenure (under 12 months)
         </StatusBadge>
       );
     case "uncertain":

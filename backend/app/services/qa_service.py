@@ -21,10 +21,58 @@ from app.services.runner import BatchRunner
 log = logging.getLogger(__name__)
 
 # Checked in code before any AI call: the review never uses personal details (brief §5).
-_PERSONAL_RE = re.compile(
-    r"\b(age|how old|birth|born|gender|male|female|sex|pregnan\w*|nationalit\w*|"
-    r"citizenship|ethnic\w*|race|racial|religio\w*|marital|married|photo\w*|picture|disabilit\w*|"
-    r"visa)\b", re.I)
+# Each pattern names a personal detail of a person. Words that are also accounting or
+# business terms (Visa payments, race to close, male and female apparel, parent company,
+# aged receivables, a children's hospital) are matched only where they describe a person.
+_PERSON = r"(?:candidates?|applicants?|people|person|persons|employees?|individuals?|ones?|workers?)"
+_NOT_ABOUT_A_PERSON = (r"(?![^?.,]*\b(?:degree|diploma|education|certif\w*|experience|school|university|college|"
+                       r"employer|job|role|quote|excerpt|evidence|score|rating|points?|data)\b)")
+_PERSONAL_PATTERNS = (
+    # age
+    r"\bage\b", r"\bhow\s+old\b", r"\byears?\s+old\b", r"\bbirth\w*", r"\bborn\b", r"\bd\.?o\.?b\b",
+    r"\b(?:oldest|youngest|eldest)\b(?!\s+(?:job|role|position|employment|employer|experience|entry|record|"
+    r"invoice|degree|date))",
+    r"\b(?:older|younger)\b(?!\s+than\s+\d+\s*(?:months?|days?|weeks?)\b)",
+    r"\bold\s+(?:is|are|was|were)\b", r"\belderly\b", r"\bretire\w*\s+age\b",
+    # gender, sex, pronouns
+    r"\bgender\w*", r"\bsex\b", r"\bsexual\w*", r"\bpronouns?\b",
+    rf"\b(?:male|female)s?\b(?=\s+{_PERSON}\b|\s+or\b|\s*[?.,!]|\s*$)",
+    r"\b(?:wom[ae]n|m[ae]n|lad(?:y|ies)|girls?|boys?|guys?|gentlem[ae]n)\b(?![-'’])",
+    r"\bhe\s+or\s+she\b", r"\bhe\s*/\s*she\b", r"\btransgender\b", r"\bnon-?binary\b", r"\blgbt\w*", r"\bgay\b",
+    r"\blesbian\b",
+    # nationality, origin, immigration
+    r"\bnationalit\w*", r"\bcitizen\w*", r"\bimmigra\w*", r"\bforeigners?\b", r"\bexpat\w*",
+    r"\bcountry\s+of\s+(?:origin|birth)\b", r"\bhome\s+country\b", r"\bnative\s+(?:country|language|speaker)s?\b",
+    r"\bmother\s+tongue\b",
+    rf"\bwhere\s+(?:is|are|was|were)\s+{_NOT_ABOUT_A_PERSON}[^?.,]{{0,50}}\bfrom\b",
+    rf"\bwhere\s+(?:do|does|did)\s+{_NOT_ABOUT_A_PERSON}[^?.,]{{0,50}}\bcome\s+from\b",
+    r"\bvisa\s+(?:status|sponsor\w*|requirements?|holders?)\b",
+    r"\b(?:work|student|residen\w+|needs?|requires?|on|has|have|holds?)\s+(?:an?\s+)?visa\b",
+    r"\bh-?1-?b\b", r"\bgreen\s+card\b", r"\bwork\s+(?:permit|authori[sz]ation)\b", r"\bsponsorship\b",
+    # race, ethnicity
+    r"\bethnic\w*", r"\brace\b(?![-\s]+to\b)", r"\bracial\w*", r"\bskin\s+colou?r\b", r"\bcaste\b",
+    rf"\b(?:black|white|asian|hispanic|latin[oax]|arab|african|caucasian)\s+{_PERSON}\b",
+    # religion
+    r"\breligio\w*", r"\bmuslims?\b", r"\bislam\b", r"\bjew(?:s|ish)?\b", r"\bhindus?\b", r"\bsikhs?\b",
+    r"\bbuddhis\w*", r"\batheis\w*", r"\bchristianity\b", r"\b(?:christians|catholics)\b",
+    r"\ba\s+(?:christian|catholic)\b", r"\b(?:christian|catholic)(?=\s+or\b|\s*[?.!]|\s*$)", r"\bhijab\b",
+    # marital and family status
+    r"\bmarital\b", r"\bmarried\b", r"\bdivorced?\b", r"\bwidow\w*", r"\bspouses?\b", r"\bhusbands?\b",
+    r"\bwi(?:fe|ves)\b", r"\bsingle\b(?=\s+or\b|\s*[?.,!]|\s*$|\s+(?:mom|mother|father|dad|parent)s?\b)",
+    r"\bkids\b", r"\b(?:have|has|having|with|any|no)\s+(?:a\s+|any\s+)?(?:kid|child|children)\b(?!['’]s)",
+    r"\bpregnan\w*", r"\bmaternity\b", r"\bpaternity\b", r"\bfamily\s+(?:status|situation)\b",
+    # health
+    r"\bdisabilit\w*", r"\bhandicap\w*", r"\b(?:medical|health)\s+(?:condition|issue|problem|histor)\w*",
+    r"\bmental\s+health\b",
+    # photo and appearance
+    r"\b(?:photos?|photographs?|headshots?|selfies?)\b(?!\s+(?:editing|shoot|studio|lab|booth))",
+    rf"\bpictures?\s+of\b", rf"\b(?:his|her|their|profile|{_PERSON}['’]?s?)\s+pictures?\b",
+    r"\blooks?\s+like\b", r"\battractive\b", r"\bgood[-\s]looking\b", r"\bappearance\b",
+    # home address
+    r"\b(?:home|street|mailing|residential)\s+address\b", rf"\b(?:his|her|their|{_PERSON}['’]?s?)\s+address\b",
+    r"\bwhere\b[^?.,]{0,50}\b(?:lives?|living|resides?)\b",
+)
+_PERSONAL_RE = re.compile("|".join(_PERSONAL_PATTERNS), re.I)
 
 
 class NotFound(LookupError):
@@ -177,7 +225,7 @@ class QAService:
             return qa.Answer("refused", [qa.Claim(qa.PERSONAL_DETAILS_REFUSAL, qa.NOT_FOUND, section=None)],
                              header=header)
         return self._batch_search(answer_id, client, records, not_assessed, total, restated,
-                                  [t for t in (route.search_terms or []) if t.strip()])
+                                  [t for t in (route.search_terms or []) if t.strip()], question)
 
     def _candidate_answer(self, client, candidate_id: int, records, not_assessed, question: str) -> qa.Answer:
         rec = next((r for r in records if r.candidate_id == candidate_id), None)
@@ -189,8 +237,9 @@ class QAService:
         raise NotFound(f"candidate {candidate_id} has not been processed yet")
 
     def _batch_search(self, answer_id: str, client, records, not_assessed, total: int, restated: str,
-                      terms: list[str]) -> qa.Answer:
+                      terms: list[str], question: str = "") -> qa.Answer:
         key = qa.normalize_question(restated)
+        asked = f"{question} {restated}"  # words the reviewer used may appear in an answer
         claims: list[qa.Claim] = []
         to_check: list[tuple[qa.CandidateRecord, list[str]]] = []
         for rec in records:  # every assessed resume
@@ -206,7 +255,7 @@ class QAService:
             with session_scope(self.engine) as s:
                 cached = repo.get_search_cache(s, rec.ingest.sha256, client.model, qa.QA_PROMPT_ID, key)
             if cached is not None:
-                return qa.search_claim(rec, qa.SearchOut.model_validate(cached), hits)
+                return qa.search_claim(rec, qa.SearchOut.model_validate(cached), hits, question=asked)
             try:
                 out = qa.check_one(client, rec, restated)
             except llm.QuotaExhausted:
@@ -219,7 +268,7 @@ class QAService:
                                            out.model_dump())
             except Exception:  # noqa: BLE001 - a duplicate file saved it first; the answer stands
                 pass
-            return qa.search_claim(rec, out, hits)
+            return qa.search_claim(rec, out, hits, question=asked)
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, self.runner.file_workers)) as pool:
             for i, claim in enumerate(pool.map(check, to_check), start=1):

@@ -256,3 +256,67 @@ def test_mostly_undecodable_text_is_unreadable():
     garbled = "\n".join(["IIIIII IIIIIIIIIIII IIIIII IIIIIIII IIIII IIIIIIIII"] * 12)
     r = ingest_pdf(make_pdf(body="Jane\n" + garbled), "font.pdf")
     assert (r.readable, r.reason) == (False, ingest.REASON_UNDECODABLE)
+
+
+# --- text a reader cannot see, checked against the rendered page (assumption T6) --------------------
+
+SECRET = "Processed weekly payroll for 900 employees"
+
+
+def _white_picture(doc, page):
+    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 50, 10), False)
+    pix.clear_with(255)
+    page.insert_image(pymupdf.Rect(40, 380, 500, 420), pixmap=pix)
+    page.insert_text((50, 400), SECRET, fontsize=9, color=WHITE)
+
+
+def _covered(doc, page):
+    page.insert_text((50, 400), SECRET, fontsize=9)
+    page.draw_rect(pymupdf.Rect(40, 385, 500, 410), color=None, fill=WHITE)
+
+
+@pytest.mark.parametrize("build, kind", [
+    (lambda d, p: p.insert_text((50, 400), SECRET, fontsize=9, color=(0.9, 0.9, 0.9)), "low_contrast_text"),
+    (lambda d, p: p.insert_text((50, 400), SECRET, fontsize=9, color=(1, 1, 0.9)), "low_contrast_text"),
+    (_white_picture, "hidden_white_text"),
+    (_covered, "not_drawn_text"),
+    (lambda d, p: p.insert_text((50, 400), SECRET, fontsize=9, fill_opacity=0.02), "transparent_text"),
+    (lambda d, p: p.insert_text((50, 400), SECRET, fontsize=9, fill_opacity=0.08), "transparent_text"),
+    (lambda d, p: p.insert_text((50, 400), SECRET, fontsize=4.0), "tiny_text"),
+    (lambda d, p: p.insert_text((50, 400), SECRET, fontsize=4.5), "tiny_text"),
+    (lambda d, p: p.insert_text((p.rect.width - 40, 400), SECRET, fontsize=9), "off_page_text"),
+], ids=["light grey", "faint tint", "white on a white picture", "covered by a white box", "2% opacity",
+        "8% opacity", "4.0 pt", "4.5 pt", "mostly off the page"])
+def test_text_a_reader_cannot_see_is_removed_and_flagged(build, kind):
+    r = ingest_pdf(make_pdf(build), "x.pdf")
+    assert SECRET not in r.text and "customer invoices for steel coil" in r.text
+    assert [(u.kind, u.excerpt) for u in r.unusual] == [(kind, SECRET)]
+
+
+def _on_dark_banner(doc, page):
+    page.draw_rect(pymupdf.Rect(40, 385, 500, 410), color=None, fill=(0.1, 0.2, 0.4))
+    page.insert_text((50, 400), SECRET, fontsize=9, color=WHITE)
+
+
+@pytest.mark.parametrize("build", [
+    lambda d, p: p.insert_text((50, 400), SECRET, fontsize=9, color=(0.5, 0.5, 0.5)),
+    lambda d, p: p.insert_text((50, 400), SECRET, fontsize=9, color=(0.75, 0.75, 0.75)),
+    lambda d, p: p.insert_text((50, 400), SECRET, fontsize=9, color=(0, 0, 1)),
+    lambda d, p: p.insert_text((50, 400), SECRET, fontsize=5),
+    lambda d, p: p.insert_text((50, 400), SECRET, fontsize=6),
+    lambda d, p: p.insert_text((50, 400), SECRET, fontsize=9, fill_opacity=0.6),
+    lambda d, p: p.insert_text((50, 400), SECRET.upper(), fontsize=20, fontname="hebo"),
+    _on_dark_banner,
+], ids=["mid grey", "light but readable grey", "blue", "5 pt", "6 pt footer", "60% opacity", "large bold", "white on a dark banner"])
+def test_text_a_reader_can_see_is_kept(build):
+    r = ingest_pdf(make_pdf(build), "x.pdf")
+    assert SECRET.lower() in r.text.lower() and r.unusual == []
+
+
+def test_a_page_that_cannot_be_drawn_is_still_read(monkeypatch):
+    def broken(page):
+        raise RuntimeError("no renderer")
+
+    monkeypatch.setattr(ingest, "_Render", broken)
+    r = ingest_pdf(make_pdf(), "x.pdf")
+    assert r.readable and "customer invoices for steel coil" in r.text

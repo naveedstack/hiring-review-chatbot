@@ -36,8 +36,8 @@ npm run dev                                     # http://localhost:3000
 ../.venv/bin/python -m pytest
 ```
 
-Open http://localhost:3000 and upload PDFs on the Upload screen. For a quick first run, use the 12
-synthetic trap PDFs in `backend/tests/fixtures/pdfs/`: 7 are assessed and 5 are listed as could not
+Open http://localhost:3000 and upload PDFs on the Upload screen. For a quick first run, use the 14
+synthetic trap PDFs in `backend/tests/fixtures/pdfs/`: 9 are assessed and 5 are listed as could not
 be assessed. The sample resumes are not in the repository. Put them in `docs/Sample Resumes/`
 (git-ignored) or upload them from wherever they are.
 
@@ -122,7 +122,7 @@ backend/app/core/      pure logic: ingest, normalize, sections, dates, rules, sc
 backend/app/db/        SQLModel tables and all database access (SQLite now, Postgres later)
 backend/app/services/  pipeline, background runner, Q&A orchestration, API read models
 backend/app/api/       thin FastAPI routes
-backend/tests/         437 tests: scoring, dates, ranking, verification, API, Q&A, injection traps
+backend/tests/         694 tests: scoring, dates, ranking, verification, API, Q&A, injection traps
 frontend/src/app/      Next.js routes: upload, ranking, candidates/[id], could-not-be-assessed, chat,
                        scoring-rules
 frontend/src/components/   one folder per screen, plus layout (shell) and ui (shared pieces)

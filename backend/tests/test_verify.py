@@ -419,3 +419,426 @@ def test_graduation_in_the_evaluation_month_is_met_but_flagged_for_review():
     v, sc = _edu("B.S. in Accounting, State University, December 2026", "December 2026", "completed")
     assert sc.degree_gate.status == "Met"
     assert any("December 2026" in r for r in sc.review_reasons)
+
+
+# --- AI tags that would decide a rating or a gate on their own (V12–V16) -------------------------------
+
+
+def _with_line(line):
+    return ingest(RESUME.replace("• Supervised a 3-person billing team.", "• " + line))
+
+
+def _score_recon(excerpt, side="customer"):
+    job = extraction().jobs[0].model_copy(update={"duties": [
+        duty("customer_account_reconciliation", excerpt, side=side)]})
+    v = verify_extraction(_with_line(excerpt), extraction(jobs=[job]))
+    return v, score_candidate(v.facts)
+
+
+@pytest.mark.parametrize("excerpt", [
+    "Reconciled bank, AP, AR and general ledger accounts.",
+    "Reconciled customer accounts and cleared unapplied cash.",
+    # The clause before the reconciling one says what was reconciled.
+    "Audited tenant ledgers for 60 properties; resolved discrepancies through detailed reconciliation.",
+])
+def test_reconciliation_that_names_customer_accounts_keeps_yes(excerpt):
+    v, sc = _score_recon(excerpt)
+    assert sc.ar_follow_through.rating == "Yes" and v.adjustments == []
+
+
+@pytest.mark.parametrize("excerpt", [
+    # Rules §1: "General ledger reconciliation or bank reconciliation alone does not count."
+    "Performed monthly bank reconciliations and general ledger reconciliations.",
+    "Reconciled balance sheet accounts; reviewed A/R receipts for accuracy.",  # the A/R part is a later duty
+])
+def test_ledger_or_bank_reconciliation_tagged_customer_is_not_ar(excerpt):
+    v, sc = _score_recon(excerpt)
+    assert v.facts.jobs[0].duties[0].category == "gl_or_bank_reconciliation"
+    assert (sc.ar_follow_through.rating, sc.ar_follow_through.points) == ("No", 0)
+    assert any("gl_or_bank_reconciliation" in a["change"] for a in v.adjustments)
+
+
+def test_vendor_reconciliation_tagged_customer_is_not_ar():
+    # Rules §1: "Vendor invoice work (accounts payable) does not count as AR."
+    v, sc = _score_recon("Reconciled accounts, working directly with vendors to clear open items.")
+    assert v.facts.jobs[0].duties[0].account_side == "vendor"
+    assert sc.ar_follow_through.rating == "No"
+
+
+@pytest.mark.parametrize("excerpt", [
+    "Reconciled accounts and resolved discrepancies.",
+    "Reconciled billing accounts to the general ledger.",  # found on the full run: scored AR Yes
+])
+def test_reconciliation_that_names_no_customer_accounts_is_maybe(excerpt):
+    v, sc = _score_recon(excerpt)
+    assert v.facts.jobs[0].duties[0].account_side == "unclear"
+    assert (sc.ar_follow_through.rating, sc.ar_follow_through.points) == ("Maybe", 500)
+    assert sc.ar_follow_through.missing_facts == ("unclear whether the reconciliations covered customer accounts",)
+
+
+def test_reconciliation_side_is_never_strengthened():
+    _, sc = _score_recon("Reconciled customer accounts monthly and cleared variances.", side="unclear")
+    assert sc.ar_follow_through.rating == "Maybe"
+
+
+@pytest.mark.parametrize("excerpt", [
+    "Prepared customer invoices and processed wire payments.",
+    "Prepared customer invoices for consulting hours using billing tools and reviewed open items.",
+    "Prepared customer invoices, managed inventory of office files.",
+    "Prepared customer invoices for travel and gas mileage.",
+    # Found on the full run: "products" names the contracts, not what was invoiced.
+    "Prepared third party billings including interpretation of products and services contracts.",
+    "Prepared customer invoices.\nOrdered office supplies for the branch.",  # the product is in another bullet
+])
+def test_product_word_that_is_not_what_was_invoiced_does_not_keep_yes(excerpt):
+    v, sc = _score_with_duty("customer_invoicing", excerpt, subject="materials")
+    assert v.facts.jobs[0].duties[0].invoice_subject == "unclear"
+    assert (sc.materials_invoicing.rating, sc.materials_invoicing.points) == ("Maybe", 3250)
+    assert sc.materials_invoicing.missing_facts == (
+        "unclear whether invoices included materials or covered labor/services only",)
+
+
+@pytest.mark.parametrize("excerpt", [
+    "Processed high-volume fuel and logistics billing in SAP.",
+    "Generated and processed 80 monthly invoices for international machinery exports.",
+    "Invoiced customers for steel parts, labor and delivery.",  # mixed invoice that names materials
+    "Created sale orders for finished NGL's in SAP and invoiced our customers.",
+    "Prepared customer invoices for copper wire and cable.",
+])
+def test_product_named_as_what_was_invoiced_keeps_yes(excerpt):
+    v, sc = _score_with_duty("customer_invoicing", excerpt, subject="materials")
+    assert sc.materials_invoicing.rating == "Yes" and v.adjustments == []
+
+
+def test_vendor_invoice_work_tagged_as_customer_invoicing_is_dropped():
+    excerpt = "Processed vendor invoices for steel parts and matched them to purchase orders."
+    v, sc = _score_with_duty("customer_invoicing", excerpt, subject="materials")
+    assert v.facts.jobs[0].duties == ()
+    assert v.dropped[0]["reason"] == "vendor invoice work is accounts payable, not customer invoicing"
+    assert sc.materials_invoicing.rating == "No"
+
+
+def test_invoicing_line_that_names_customers_and_vendors_is_kept():
+    _, sc = _score_with_duty("customer_invoicing", "Processed client and vendor invoices for steel parts.",
+                             subject="materials")
+    assert sc.materials_invoicing.rating == "Yes"
+
+
+def _excel(technique, line):
+    v = verify_extraction(_with_line(line), extraction(excel=[ExcelOut(technique=technique, excerpt=line)]))
+    return v, score_candidate(v.facts)
+
+
+@pytest.mark.parametrize("line", [
+    "Proficient in Microsoft Excel, QuickBooks and Outlook.",
+    "Record production commissions in Excel spreadsheets for payroll.",  # found on the full run: gate Met, rank 1
+    "Used Excel daily for reporting.",
+])
+def test_workflow_tag_without_a_described_build_is_a_generic_mention(line):
+    # Rules §7: "A generic Excel mention remains unverified until adequate evidence is provided."
+    v, sc = _excel("substantiated_workflow", line)
+    assert [x.technique for x in v.facts.excel] == ["generic_mention"]
+    assert sc.excel_gate.status == "Unverified"
+    assert any("substantiated_workflow → generic_mention" in a["change"] for a in v.adjustments)
+
+
+@pytest.mark.parametrize("line", [
+    "Built an automated accounts payable aging tracker in Excel.",
+    "Developed Excel models incorporating sensitivity analysis and what-if scenarios.",
+    "Created a month-end reconciliation workbook in Excel with SUMIFS.",
+])
+def test_described_excel_build_meets_the_gate_and_is_flagged_for_review(line):
+    v, sc = _excel("substantiated_workflow", line)
+    assert sc.excel_gate.status == "Met" and v.adjustments == []
+    assert any("described Excel build" in r for r in sc.review_reasons)
+
+
+def test_states_no_excel_needs_a_negation():
+    v, sc = _excel("states_no_excel", "Proficient in Microsoft Excel.")
+    assert sc.excel_gate.status == "Unverified"  # not a Documented mismatch
+    _, sc = _excel("states_no_excel", "Does not use Excel; all work is done in Google Sheets.")
+    assert sc.excel_gate.status == "Documented mismatch"
+
+
+def _degree(line, level, degree_text=None, major="Accounting"):
+    text = RESUME.replace("B.S. in Accounting, State University, May 2018", line)
+    edu = EducationOut(degree_text=degree_text or line.split(",")[0], level=level, major_text=major,
+                       concentration_text=None, minor_text=None, status="completed", date_text=None, excerpt=line)
+    v = verify_extraction(ingest(text), extraction(education=[edu]))
+    return v, score_candidate(v.facts)
+
+
+@pytest.mark.parametrize("line, degree_text", [
+    # Found on the full run: gate Met on a degree the resume never calls a bachelor's.
+    ("Degree: Accounting & Business Management 2010 - 2014", "Accounting & Business Management"),
+    ("Diploma in Accounting, City College", None),
+])
+def test_bachelor_level_not_in_the_degree_text_is_unknown(line, degree_text):
+    v, sc = _degree(line, "bachelor", degree_text, major=None)
+    assert v.facts.education[0].level == "unknown"
+    assert sc.degree_gate.status == "Unverified"
+    assert any("level bachelor → unknown" in a["change"] for a in v.adjustments)
+
+
+def test_state_abbreviation_in_the_excerpt_does_not_support_a_level():
+    v, _ = _degree("Diploma in Accounting, Boston, MA", "master", major=None)
+    assert v.facts.education[0].level == "unknown"
+
+
+def test_bachelor_level_on_an_associate_degree_is_corrected():
+    v, sc = _degree("Associate of Science in Accounting, City College", "bachelor")
+    assert v.facts.education[0].level == "associate"
+    assert sc.degree_gate.status == "Unverified"  # right field, wrong level (G4a)
+
+
+@pytest.mark.parametrize("line, level", [
+    ("B.S. in Accounting, State University, May 2018", "bachelor"),
+    ("Bachelor's Degree in Accounting, State University", "bachelor"),
+    ("BBA Accounting, State University", "bachelor"),
+    ("BACHOLOR OF COMMERCE IN ACCOUNTING, State University", "bachelor"),  # misspelling as written
+    ("B. Com (Hons) Accounting, National University", "bachelor"),
+    ("B . S : A C C O U N T I N G, State University", "bachelor"),
+    ("M.S. in Accounting, State University", "master"),
+    ("MBA, State University", "master"),
+    ("A.A in Arts, City College", "associate"),
+])
+def test_degree_level_written_in_the_resume_is_kept(line, level):
+    v, _ = _degree(line, level, major=None)
+    assert v.facts.education[0].level == level and v.adjustments == []
+
+
+# --- where a quote is written decides what it can support (V16a–V22) -------------------------------
+
+PLACED = """Riley Q. Testcase
+
+PROFESSIONAL SUMMARY
+Accounting Clerk who processed payroll for a small office.
+
+WORK EXPERIENCE
+Accounting Clerk, Example Supply Co.   Mar 2021 - Present
+Prepared customer invoices in QuickBooks.
+Completed the 2021-2022 audit files. Then trained two clerks.
+Applied customer payments to open invoices.
+
+Payroll Intern, Sample Services LLC   Jun 2020 - Jul 2020
+Processed weekly payroll for 40 employees.
+
+EDUCATION
+B.B.A. in Finance, State University, 2017
+Relevant Coursework: Intermediate Accounting, Corporate Finance
+"""
+CLERK = dict(employer="Example Supply Co.", title="Accounting Clerk", start_text="Mar 2021", end_text="Present",
+             date_excerpt="Mar 2021 - Present")
+INTERN = dict(employer="Sample Services LLC", title="Payroll Intern", start_text="Jun 2020", end_text="Jul 2020",
+              date_excerpt="Jun 2020 - Jul 2020")
+
+
+def _placed(clerk_duties=(), intern_duties=(), text=PLACED, clerk=CLERK, intern=INTERN, **kwargs):
+    jobs = [JobOut(**clerk, duties=list(clerk_duties)), JobOut(**intern, duties=list(intern_duties))]
+    v = verify_extraction(ingest(text), extraction(jobs=jobs, name="Riley Q. Testcase", family="Testcase", **kwargs))
+    return v, score_candidate(v.facts)
+
+
+def _changes(v):
+    return " | ".join(a["change"] for a in v.adjustments)
+
+
+def test_duty_written_under_another_dated_entry_is_not_counted_for_the_job_it_was_attached_to():
+    v, sc = _placed([duty("payroll_processing", "Processed weekly payroll for 40 employees.")])
+    assert v.facts.jobs[0].duties[0].source_section_type == "other"
+    assert "written under another dated entry (Jun 2020 - Jul 2020)" in _changes(v)
+    assert any(a.get("review") for a in v.adjustments)
+    assert sc.payroll.rating == "No" and sc.payroll.considered[0].status == "not_tied_to_job"
+
+
+def test_duty_under_its_own_job_is_untouched_and_a_range_inside_a_sentence_is_not_an_entry():
+    # "2021-2022" sits inside a bullet between the header and the duty: it is not another job's dates.
+    v, sc = _placed([duty("cash_application", "Applied customer payments to open invoices.")],
+                    [duty("payroll_processing", "Processed weekly payroll for 40 employees.")])
+    assert [d.source_section_type for j in v.facts.jobs for d in j.duties] == ["job_duty", "job_duty"]
+    assert v.adjustments == [] and sc.ar_follow_through.rating == "Yes"
+    assert sc.payroll.rating == "No" and sc.payroll.considered[0].status == "excluded_by_tenure"
+
+
+def test_headers_stacked_directly_under_one_another_share_the_duties_below():
+    text = PLACED.replace("Mar 2021 - Present\nPrepared customer invoices in QuickBooks.\n"
+                          "Completed the 2021-2022 audit files. Then trained two clerks.\n"
+                          "Applied customer payments to open invoices.\n\n", "Mar 2021 - Present\n")
+    v, sc = _placed([duty("payroll_processing", "Processed weekly payroll for 40 employees.")], text=text)
+    assert v.facts.jobs[0].duties[0].source_section_type == "job_duty" and sc.payroll.rating == "Yes"
+
+
+def test_the_same_line_under_two_jobs_counts_for_the_one_it_is_attached_to():
+    text = PLACED.replace("Processed weekly payroll for 40 employees.", "Applied customer payments to open invoices.")
+    line = "Applied customer payments to open invoices."
+    v, _ = _placed([duty("cash_application", line)], [duty("cash_application", line)], text=text)
+    assert [d.source_section_type for j in v.facts.jobs for d in j.duties] == ["job_duty", "job_duty"]
+    assert v.adjustments == []
+
+
+def test_duty_written_above_its_jobs_entry_is_not_a_job_duty():
+    text = PLACED.replace("PROFESSIONAL SUMMARY\n", "").replace("WORK EXPERIENCE\n", "")
+    text = text.replace("Accounting Clerk who processed payroll", "Experienced clerk who processed payroll")
+    v, sc = _placed([duty("payroll_processing", "processed payroll for a small office")], text=text)
+    assert "written above this job's entry" in _changes(v) and sc.payroll.rating == "No"
+
+
+def test_title_mentioned_in_the_summary_does_not_make_the_summary_a_job_entry():
+    v, sc = _placed([duty("payroll_processing", "processed payroll for a small office")])
+    assert v.facts.jobs[0].duties[0].source_section_type == "summary"
+    assert "'PROFESSIONAL SUMMARY', which holds no job header" in _changes(v) and sc.payroll.rating == "No"
+    assert v.facts.jobs[0].section == "WORK EXPERIENCE"
+
+
+def test_job_cannot_use_the_dates_written_next_to_another_job():
+    borrowed = {**INTERN, "start_text": "Mar 2021", "end_text": "Present", "date_excerpt": "Mar 2021 - Present"}
+    v, sc = _placed(intern_duties=[duty("payroll_processing", "Processed weekly payroll for 40 employees.")],
+                    intern=borrowed)
+    job = v.facts.jobs[1]
+    assert (job.start_text, job.end_text, job.date_excerpt) == (None, None, None)
+    [drop] = [d for d in v.dropped if "different job entry" in d["reason"]]
+    assert "this entry shows Jun 2020 - Jul 2020" in drop["reason"] and drop["review"]
+    assert sc.jobs[1].tenure.status == "unknown" and sc.payroll.rating == "No"
+
+
+def test_dates_printed_in_a_column_away_from_the_job_entries_are_accepted():
+    text = ("Riley Q. Testcase\nMar 2021 - Present\nJun 2018 - Feb 2021\n\nWORK EXPERIENCE\n"
+            "Accounting Clerk, Example Supply Co.\nApplied customer payments to open invoices.\n\n"
+            "Office Assistant, Sample Services LLC\nAnswered phones and filed documents.\n")
+    office = dict(employer="Sample Services LLC", title="Office Assistant", start_text="Jun 2018",
+                  end_text="Feb 2021", date_excerpt="Jun 2018 - Feb 2021")
+    v, sc = _placed([duty("cash_application", "Applied customer payments to open invoices.")], text=text, intern=office)
+    assert not [d for d in v.dropped if "different job entry" in d["reason"]]
+    assert sc.jobs[0].tenure.status == "qualifies" and sc.ar_follow_through.rating == "Yes"
+
+
+def _placed_edu(degree="B.B.A. in Finance", level="bachelor", major=None, concentration=None, status="completed",
+         excerpt="B.B.A. in Finance, State University, 2017"):
+    return EducationOut(degree_text=degree, level=level, major_text=major, concentration_text=concentration,
+                        minor_text=None, status=status, date_text=None, excerpt=excerpt)
+
+
+def test_course_name_next_to_the_degree_is_not_its_major():
+    v, sc = _placed(education=[_placed_edu(major="Accounting")])
+    assert v.facts.education[0].major_text is None and sc.degree_gate.status != "Met"
+    assert any("course list" in d["reason"] for d in v.dropped)
+
+
+@pytest.mark.parametrize("lines, major", [
+    ("B.B.A., State University, 2017\nMajor: Accounting", "Accounting"),
+    ("Bachelor of Business Administration\nAccounting\nState University, 2017", "Accounting"),
+    ("Bachelor of Business Administration\nMay 2017\n•\nAccounting Major, Biology Minor", "Accounting Major"),
+    ("Bachelor of Business Administration, Accounting and Finance, 2017", "Accounting and Finance"),
+])
+def test_major_written_as_the_degrees_field_is_kept(lines, major):
+    text = PLACED.replace("B.B.A. in Finance, State University, 2017", lines)
+    degree = lines.split("\n")[0].split(",")[0]
+    v, sc = _placed(text=text, education=[_placed_edu(degree=degree, major=major, excerpt=lines.split("\n")[0])])
+    assert v.facts.education[0].major_text == major and sc.degree_gate.status == "Met"
+
+
+@pytest.mark.parametrize("lines", [
+    "B.B.A. in Finance, State University, 2017\nAccounting Club Treasurer",
+    "B.B.A. in Finance, State University, 2017\n\nWORK HISTORY\nAccounting Clerk, Example Supply Co.",
+])
+def test_the_word_accounting_on_a_nearby_line_is_not_the_major(lines):
+    text = PLACED.replace("B.B.A. in Finance, State University, 2017", lines)
+    v, sc = _placed(text=text, education=[_placed_edu(major="Accounting")])
+    assert v.facts.education[0].major_text is None and sc.degree_gate.status != "Met"
+
+
+def test_degree_text_stretched_into_a_course_list_is_cut_before_it():
+    stretched = "B.B.A. in Finance, State University, 2017\nRelevant Coursework: Intermediate Accounting"
+    v, sc = _placed(education=[_placed_edu(degree=stretched, excerpt=stretched)])
+    assert v.facts.education[0].degree_text == "B.B.A. in Finance, State University, 2017"
+    assert sc.degree_gate.status == "Documented mismatch"
+
+
+def test_level_cannot_be_taken_from_a_quote_about_another_degree():
+    text = PLACED + "Certificate in Accounting, City College, 2019\n"
+    v, sc = _placed(text=text, education=[_placed_edu(degree="Certificate in Accounting",
+                                               excerpt="B.B.A. in Finance, State University, 2017")])
+    edu = v.facts.education[0]
+    assert edu.level == "certificate" and edu.excerpt == "Certificate in Accounting"
+    assert "from another part of the resume" in _changes(v) and sc.degree_gate.status != "Met"
+
+
+@pytest.mark.parametrize("line", [
+    "B.S. in Accounting, State University (not completed)",
+    "B.S. in Accounting, State University\nExpected May 2027",
+    "B.S. in Accounting, State University, Aug 2025 - Present",
+    "B.S. in Accounting, State University\nIn progress",
+])
+def test_degree_whose_own_entry_says_it_is_not_completed_does_not_meet_the_gate(line):
+    text = PLACED.replace("B.B.A. in Finance, State University, 2017", line)
+    v, sc = _placed(text=text, education=[_placed_edu(degree="B.S. in Accounting", excerpt=line.split("\n")[0])])
+    assert v.facts.education[0].status == "expected" and sc.degree_gate.status == "Unverified"
+    assert "status completed → expected" in _changes(v)
+
+
+def test_another_entry_in_progress_on_the_next_line_does_not_touch_a_completed_degree():
+    line = "B.S. in Accounting, State University, 2017\nM.B.A., State University — In Progress"
+    text = PLACED.replace("B.B.A. in Finance, State University, 2017", line)
+    v, sc = _placed(text=text, education=[_placed_edu(degree="B.S. in Accounting",
+                                               excerpt="B.S. in Accounting, State University, 2017")])
+    assert v.facts.education[0].status == "completed" and sc.degree_gate.status == "Met"
+
+
+def test_same_degree_name_at_two_schools_is_read_where_its_excerpt_is():
+    lines = ("North University\nBachelor of Science in Accounting\nExpected May 2027\n"
+             "South University\nBachelor of Science in Accounting\nAug 2014 – May 2018")
+    text = PLACED.replace("B.B.A. in Finance, State University, 2017", lines)
+    done = _placed_edu(degree="Bachelor of Science in Accounting",
+                excerpt="Bachelor of Science in Accounting\nAug 2014 – May 2018")
+    v, sc = _placed(text=text, education=[done])
+    assert v.facts.education[0].status == "completed" and sc.degree_gate.status == "Met"
+
+
+PADDED = PLACED.replace("Applied customer payments to open invoices.",
+                        "Supervised the team that issued customer invoices for steel pipe.\nProcessed incoming mail.\n"
+                        "Answered customer calls.\nReconciled bank statements monthly.\n"
+                        "Created monthly schedules for the close.\nUsed Excel daily.")
+
+
+def test_oversight_line_cannot_borrow_a_hands_on_verb_from_the_next_bullet():
+    quote = "Supervised the team that issued customer invoices for steel pipe.\nProcessed incoming mail."
+    v, sc = _placed([duty("customer_invoicing", quote, subject="materials")], text=PADDED)
+    assert v.facts.jobs[0].duties[0].involvement == "unclear" and sc.materials_invoicing.rating == "Maybe"
+
+
+@pytest.mark.parametrize("line, involvement", [
+    ("Supervised the team that issued customer invoices for steel pipe.", "unclear"),
+    ("Managed a team of three processing customer invoices for steel pipe.", "unclear"),
+    ("Led the billing team and issued customer invoices for steel pipe.", "personal"),
+    ("Prepared customer invoices for steel pipe and supervised two clerks.", "personal"),
+])
+def test_hands_on_verb_must_be_the_candidates_own(line, involvement):
+    text = PLACED.replace("Applied customer payments to open invoices.", line)
+    v, _ = _placed([duty("customer_invoicing", line, subject="materials")], text=text)
+    assert v.facts.jobs[0].duties[0].involvement == involvement
+
+
+def test_bank_reconciliation_cannot_borrow_customers_from_the_bullet_above():
+    quote = "Answered customer calls.\nReconciled bank statements monthly."
+    v, sc = _placed([duty("customer_account_reconciliation", quote, side="customer")], text=PADDED)
+    assert v.facts.jobs[0].duties[0].category == "gl_or_bank_reconciliation" and sc.ar_follow_through.rating == "No"
+
+
+def test_excel_workflow_cannot_be_stitched_from_two_bullets():
+    quote = "Created monthly schedules for the close.\nUsed Excel daily."
+    v, sc = _placed(text=PADDED, excel=[ExcelOut(technique="substantiated_workflow", excerpt=quote)])
+    assert v.facts.excel[0].technique == "generic_mention" and sc.excel_gate.status == "Unverified"
+
+
+def test_excel_workflow_described_in_one_bullet_still_counts():
+    line = "Built an Excel model to forecast monthly freight accruals."
+    v, sc = _placed(text=PADDED.replace("Used Excel daily.", line),
+                    excel=[ExcelOut(technique="substantiated_workflow", excerpt=line)])
+    assert v.facts.excel[0].technique == "substantiated_workflow" and sc.excel_gate.status == "Met"
+
+
+def test_quote_that_runs_on_over_a_line_break_is_read_as_one_sentence():
+    line = "Prepared and issued customer invoices for\nSteel coil and aluminum sheet."
+    text = PLACED.replace("Applied customer payments to open invoices.", line)
+    v, sc = _placed([duty("customer_invoicing", line, subject="materials")], text=text)
+    assert v.facts.jobs[0].duties[0].invoice_subject == "materials" and sc.materials_invoicing.rating == "Yes"

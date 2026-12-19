@@ -349,6 +349,12 @@ def edu(degree_text, level="bachelor", major=None, conc=None, minor=None, status
     edu("B.S. Finance & Accounting (double major)", major="Finance & Accounting"),
     edu("Bachelor of Accountancy", major="Accountancy"),
     edu("Bachelor of Science in Accounting"),  # field read from degree name (G4b)
+    # The Rules' own example, when the AI leaves the concentration field empty.
+    edu("B.A. in Business Administration, Concentration in Accounting"),
+    edu("B.A. in Business Administration, Concentration in Accounting", major="Business Administration"),
+    edu("BBA, Major: Accounting"),
+    edu("Bachelor of Science, Accounting"),
+    edu("Bachelor of Business Administration, Accounting and Finance"),
 ])
 def test_degree_met(e):
     assert degree_gate((e,)).status == "Met"
@@ -476,3 +482,35 @@ def test_letter_spaced_accounting_degree_is_met():
     g = degree_gate((edu("B . S : A C C O U N T I N G", major="A C C O U N T I N G", date="May 2025"),))
     assert g.status == "Met"
     assert degree_gate((edu("B . S : F I N A N C E", major="F I N A N C E"),)).status == "Documented mismatch"
+
+
+@pytest.mark.parametrize("e", [
+    edu("BBA", major="Finance, Minor in Accounting"),  # a minor written inside the major field (G3)
+    edu("BBA in Finance", major="Minor in Accounting"),
+    edu("B.S. Finance, Accounting Club President"),  # not a field of study
+])
+def test_accounting_minor_or_club_never_meets_the_degree_gate(e):
+    assert degree_gate((e,)).status != "Met"
+
+
+@pytest.mark.parametrize("techniques, flagged", [
+    (("substantiated_workflow",), True),
+    (("substantiated_workflow", "generic_mention"), True),
+    (("substantiated_workflow", "pivot_tables"), True),  # one technique alone would not meet the gate
+    (("substantiated_workflow", "power_query"), False),
+    (("substantiated_workflow", "pivot_tables", "vlookup"), False),
+    (("power_query",), False),
+])
+def test_excel_gate_met_only_by_a_described_build_is_flagged(techniques, flagged):
+    g = excel_gate(xl(*techniques))
+    assert g.status == "Met"
+    assert g.flags == ((rules.FLAG_EXCEL_WORKFLOW_ONLY,) if flagged else ())
+
+
+def test_job_with_two_digit_year_dates_and_continuing_is_scored():
+    # Found on the full run: a resume scored 0.00 because every date was written this way.
+    s = score(duty("payroll_processing"), duty("customer_invoicing", "personal", "unclear"),
+              dates=("01.07.20", "Continuing"))
+    assert (s.payroll.rating, s.materials_invoicing.rating) == ("Yes", "Maybe")
+    assert format_points(s.total) == "57.50"
+    assert s.jobs[0].tenure.display() == "77–83 months"  # January or July 2020 → December 2026

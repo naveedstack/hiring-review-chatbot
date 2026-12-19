@@ -190,6 +190,18 @@ def _gate(g: dict) -> dict[str, Any]:
     return {**g, "support": [_evidence(e) for e in g.get("support", [])]}
 
 
+def _reported_instructions(unusual: list[dict], embedded: list[dict]) -> list[dict]:
+    """Instruction-like text the AI reported and the phrase list missed, as unusual-text entries.
+    The excerpt was verified to be in the resume; it is shown, never followed."""
+    shown = " ".join(clean_excerpt(u.get("excerpt")) or "" for u in unusual if u.get("kind") == "instruction_like")
+    out = []
+    for item in embedded:
+        excerpt = clean_excerpt(item.get("excerpt"))
+        if excerpt and excerpt not in shown and excerpt not in [o["excerpt"] for o in out]:
+            out.append({"kind": "instruction_reported", "page": item.get("page"), "excerpt": excerpt})
+    return out
+
+
 def candidate_detail(engine: Engine, batch_id: str, candidate_id: int) -> dict[str, Any]:
     with session_scope(engine) as s:
         _require_batch(s, batch_id)
@@ -247,6 +259,7 @@ def candidate_detail(engine: Engine, batch_id: str, candidate_id: int) -> dict[s
         "education": facts.get("education", []),
         "excel": facts.get("excel", []),
         "embedded_instructions": verification.get("embedded_instructions", []),
+        "unusual_text": unusual + _reported_instructions(unusual, verification.get("embedded_instructions", [])),
         "verification": {
             "verified_exact": verification.get("verified_exact", 0),
             "verified_fuzzy": verification.get("verified_fuzzy", 0),

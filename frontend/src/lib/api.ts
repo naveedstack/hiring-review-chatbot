@@ -221,6 +221,8 @@ export interface ApiClaim {
   page: number | null;
   excerpt: string | null;
   note: string | null;
+  /** One entry per condition when a batch claim joins several. Absent on answers stored earlier. */
+  citations?: { text: string; section: string | null; page: number | null; excerpt: string | null }[];
 }
 
 export interface ApiAnswer {

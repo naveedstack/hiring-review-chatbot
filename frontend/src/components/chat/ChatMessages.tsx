@@ -55,6 +55,32 @@ function ClaimItem({ claim, showName, defaultOpen }: { claim: Claim; showName: b
         <span className="font-label text-label-lg text-on-surface">{claim.candidateName}</span>
       )
     ) : null;
+  if (claim.parts.length > 0) {
+    // A claim that joins several conditions: each one is shown with its own citation and quote.
+    return (
+      <li className="border border-border rounded-md p-md flex flex-col gap-sm">
+        <div className="flex flex-wrap items-center gap-sm">
+          {name}
+          {labelBadge[claim.label]}
+        </div>
+        <ul className="flex flex-col gap-sm">
+          {claim.parts.map((part, index) => (
+            <li key={index} className="flex flex-col gap-xs">
+              <CitedItem
+                header={<p className="font-body text-body-md text-on-surface">{part.text}</p>}
+                citation={part.citation}
+                quote={part.excerpt}
+                defaultOpen={defaultOpen && index === 0}
+              >
+                {null}
+              </CitedItem>
+            </li>
+          ))}
+        </ul>
+        {claim.note && <p className="font-body text-body-sm text-text-secondary">{claim.note}</p>}
+      </li>
+    );
+  }
   return (
     <li className="border border-border rounded-md p-md flex flex-col gap-xs">
       <CitedItem
@@ -201,7 +227,7 @@ function AnswerBody({ answer, onClarify }: { answer: Answer; onClarify: (candida
       {answer.removedClaims > 0 && (
         <p className="font-body text-body-sm text-text-muted">
           {answer.removedClaims} {answer.removedClaims === 1 ? "statement was" : "statements were"} removed because the
-          quoted text could not be found in the resume.
+          resume text did not support {answer.removedClaims === 1 ? "it" : "them"}.
         </p>
       )}
       {answer.notAssessed.length > 0 && (
