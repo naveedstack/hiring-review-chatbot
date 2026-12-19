@@ -49,7 +49,7 @@ function CandidateRow({ row }: { row: RankingRow }) {
       <ScoreCell score={row.materialsInvoicing} />
       <ScoreCell score={row.arFollowThrough} />
       <td className={cn(cell, "text-right tabular-nums text-on-surface whitespace-nowrap")}>
-        {formatPoints(row.combinedAr)} / 75
+        {row.combinedAr} / 75.00
       </td>
       <ScoreCell score={row.payroll} />
       <td className={cn(cell, "text-body-sm text-text-muted whitespace-nowrap")}>{row.vendorAp} (0 pts)</td>
@@ -59,7 +59,7 @@ function CandidateRow({ row }: { row: RankingRow }) {
       <td className={cn(cell, "whitespace-nowrap")}>
         <GateBadge status={row.excelGate} />
       </td>
-      <td className={cn(cell, "text-right tabular-nums font-bold text-on-surface")}>{formatPoints(row.total)}</td>
+      <td className={cn(cell, "text-right tabular-nums font-bold text-on-surface")}>{row.total}</td>
       {row.reviewReasons.length > 0 ? (
         <td className={cn(cell, "text-center")}>
           <StatusBadge tone="warning" icon="flag" iconSize={14} labelSize="sm" title={row.reviewReasons.join("; ")}>

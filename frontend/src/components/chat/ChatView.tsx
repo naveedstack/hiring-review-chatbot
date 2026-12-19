@@ -1,33 +1,142 @@
 "use client";
 
-import { useState } from "react";
-import type { ChatHistoryItem, ChatMessage, ChatScope } from "@/lib/types";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ErrorState, errorMessage, LoadingState, NoBatchState } from "@/components/ui/States";
+import { toHistory } from "@/lib/adapters";
+import { api } from "@/lib/api";
+import { useBatch } from "@/lib/batch-context";
+import { usePolling } from "@/lib/use-polling";
+import type { CandidateOption, ChatHistoryItem, ChatScope } from "@/lib/types";
 import { ChatHistoryList } from "./ChatHistoryList";
 import { ChatInput } from "./ChatInput";
-import { ChatThread } from "./ChatMessages";
+import { AnswerTurn } from "./ChatMessages";
 import { ChatScopeBar } from "./ChatScopeBar";
 import { SuggestedQuestions } from "./SuggestedQuestions";
 
-interface ChatViewProps {
-  history: ChatHistoryItem[];
-  candidates: { id: string; name: string; rank: string }[];
-  suggestions: string[];
-  messages: ChatMessage[];
-}
+const suggestions: Record<ChatScope, string[]> = {
+  batch: [
+    "Who has at least 12 months issuing customer invoices for physical products?",
+    "Who has used SAP?",
+    "Which candidates have run payroll?",
+  ],
+  single: [
+    "What did this candidate do in their current or most recent job, and when?",
+    "What evidence is there of collections or AR follow-up?",
+    "Which accounting software has this candidate used?",
+  ],
+};
 
-export function ChatView({ history, candidates, suggestions, messages }: ChatViewProps) {
-  const [activeHistoryId, setActiveHistoryId] = useState(history[0]?.id ?? "");
-  const [scope, setScope] = useState<ChatScope>("batch");
-  const [candidateId, setCandidateId] = useState(candidates[0]?.id ?? "");
+export function ChatView() {
+  const params = useSearchParams();
+  const requested = params.get("candidate");
+  const { batchId, summary, error: listError, refresh } = useBatch();
+
+  const [scope, setScope] = useState<ChatScope>(requested ? "single" : "batch");
+  const [candidateId, setCandidateId] = useState(requested ?? "");
   const [draft, setDraft] = useState("");
+  const [thread, setThread] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // A new batch starts a new conversation.
+  const [threadBatch, setThreadBatch] = useState(batchId);
+  if (threadBatch !== batchId) {
+    setThreadBatch(batchId);
+    setThread([]);
+    setAskError(null);
+  }
+
+  // Candidate list for the picker: every file with a name, ranked ones first.
+  const status = usePolling(batchId ?? null, () => api.status(batchId!), {
+    intervalMs: 5000,
+    keepPolling: (s) => !s.complete,
+  });
+  const ranking = usePolling(batchId && status.data?.complete ? `${batchId}:ranking` : null, () => api.ranking(batchId!));
+  const candidates = useMemo<CandidateOption[]>(() => {
+    if (ranking.data) {
+      return ranking.data.rows.map((r) => ({ id: String(r.candidate_id), name: r.name, detail: `Rank ${r.rank}` }));
+    }
+    return (status.data?.files ?? [])
+      .filter((f) => f.status === "assessed" && f.candidate_name)
+      .map((f) => ({ id: String(f.candidate_id), name: f.candidate_name!, detail: f.file_name }));
+  }, [ranking.data, status.data]);
+  const names = useMemo(() => new Map(candidates.map((c) => [c.id, c.name])), [candidates]);
+
+  const history = usePolling(batchId ? `${batchId}:answers` : null, () => api.answers(batchId!));
+  const historyItems = useMemo(() => (history.data ? toHistory(history.data, names) : []), [history.data, names]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [thread.length]);
+
+  const scopeLabel = (cid: string | null) =>
+    cid ? `One candidate (${names.get(cid) ?? `#${cid}`})` : "Whole batch";
+
+  async function ask(question: string, forCandidate: string | null) {
+    if (!batchId) return;
+    setSending(true);
+    setAskError(null);
+    try {
+      const answer = await api.ask(batchId, question, forCandidate);
+      setThread((t) => [...t, answer.answer_id]);
+      setDraft("");
+      history.reload();
+    } catch (error) {
+      setAskError(errorMessage(error));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function submit(question: string) {
+    if (scope === "single" && !candidateId) {
+      setAskError("Choose a candidate first, or switch to Whole batch.");
+      return;
+    }
+    void ask(question, scope === "single" ? candidateId : null);
+  }
+
+  function openHistory(item: ChatHistoryItem) {
+    setThread([item.id]);
+    setAskError(null);
+    if (item.candidateId) {
+      setScope("single");
+      setCandidateId(item.candidateId);
+    } else {
+      setScope("batch");
+    }
+  }
+
+  if (batchId === undefined) {
+    return (
+      <main className="flex-1 p-lg max-w-[1200px] w-full mx-auto">
+        {listError ? <ErrorState error={listError} onRetry={refresh} /> : <LoadingState label="Loading batches…" />}
+      </main>
+    );
+  }
+  if (batchId === null) {
+    return (
+      <main className="flex-1 p-lg max-w-[1200px] w-full mx-auto">
+        <NoBatchState />
+      </main>
+    );
+  }
+
+  const batchBusy = scope === "batch" && summary !== undefined && !summary.complete;
 
   return (
     <main className="flex-1 p-lg max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-lg">
       <ChatHistoryList
-        items={history}
-        activeId={activeHistoryId}
-        onSelect={setActiveHistoryId}
-        onNewChat={() => setDraft("")}
+        items={historyItems}
+        activeIds={thread}
+        onSelect={openHistory}
+        onNewChat={() => {
+          setThread([]);
+          setDraft("");
+          setAskError(null);
+        }}
       />
 
       <section className="lg:col-span-9 flex flex-col gap-md">
@@ -38,10 +147,37 @@ export function ChatView({ history, candidates, suggestions, messages }: ChatVie
           candidateId={candidateId}
           onCandidateChange={setCandidateId}
         />
-        <SuggestedQuestions questions={suggestions} onPick={setDraft} />
-        <ChatThread messages={messages} />
-        {/* Answers come from POST /api/batches/{id}/ask once the backend endpoint exists. */}
-        <ChatInput value={draft} onChange={setDraft} onSubmit={() => setDraft("")} />
+        {thread.length === 0 && <SuggestedQuestions questions={suggestions[scope]} onPick={setDraft} />}
+        {thread.map((answerId) => (
+          <AnswerTurn
+            key={answerId}
+            batchId={batchId}
+            answerId={answerId}
+            scopeLabel={scopeLabel}
+            onClarify={(question, cid) => void ask(question, cid)}
+          />
+        ))}
+        {batchBusy && (
+          <p className="font-body text-body-sm text-on-warning-container bg-warning-container rounded-md px-md py-sm">
+            The batch is still processing ({summary!.processed} of {summary!.fileCount} done). Whole-batch questions
+            need every resume; questions about one candidate work now.
+          </p>
+        )}
+        {askError && (
+          <p role="alert" className="font-body text-body-sm text-on-mismatch-container bg-mismatch-container rounded-md px-md py-sm">
+            {askError}
+          </p>
+        )}
+        <ChatInput
+          value={draft}
+          onChange={setDraft}
+          onSubmit={submit}
+          disabled={sending || batchBusy}
+          placeholder={
+            scope === "batch" ? "Ask a question about the whole batch…" : "Ask a question about this candidate…"
+          }
+        />
+        <div ref={bottomRef} />
       </section>
     </main>
   );

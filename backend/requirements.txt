@@ -1,0 +1,18 @@
+# Dependencies listed in docs/PRD.md §2
+fastapi
+pydantic>=2
+sqlmodel
+pymupdf
+instructor
+google-genai
+openai
+tenacity
+rapidfuzz
+openpyxl
+pytest
+
+# Approved additions (docs/ASSUMPTIONS.md P1). psycopg[binary] is added only at the optional
+# deployment step (Postgres); see docs/ASSUMPTIONS.md S1.
+uvicorn[standard]
+python-multipart
+python-dotenv

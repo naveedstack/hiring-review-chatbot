@@ -9,6 +9,7 @@ import type { Citation } from "@/lib/types";
 /**
  * Header row with a citation chip that shows or hides the verbatim quote.
  * `children` is the content between the header and the quote (the summary line).
+ * Without a quote, only the header and children are shown.
  */
 export function CitedItem({
   header,
@@ -18,33 +19,38 @@ export function CitedItem({
   children,
 }: {
   header: ReactNode;
-  citation: Citation;
-  quote: string;
+  citation: Citation | null;
+  quote: string | null;
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const quoteId = useId();
+  const hasQuote = Boolean(quote && citation);
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-sm">
-        <div className="flex items-center gap-sm">{header}</div>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={quoteId}
-          onClick={() => setOpen((value) => !value)}
-          className="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-surface-subtle border border-border hover:border-action font-body text-body-sm text-action"
-        >
-          <Icon name="format_quote" className="text-[14px]" />
-          <span>{formatCitation(citation)}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-sm">{header}</div>
+        {hasQuote && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={quoteId}
+            onClick={() => setOpen((value) => !value)}
+            className="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-surface-subtle border border-border hover:border-action font-body text-body-sm text-action"
+          >
+            <Icon name="format_quote" className="text-[14px]" />
+            <span>{formatCitation(citation!)}</span>
+          </button>
+        )}
       </div>
       {children}
-      <QuoteBlock id={quoteId} hidden={!open} className="font-body text-body-sm text-on-surface">
-        &quot;{quote}&quot;
-      </QuoteBlock>
+      {hasQuote && (
+        <QuoteBlock id={quoteId} hidden={!open} className="font-body text-body-sm text-on-surface">
+          &quot;{quote}&quot;
+        </QuoteBlock>
+      )}
     </>
   );
 }

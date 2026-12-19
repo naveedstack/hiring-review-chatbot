@@ -1,6 +1,7 @@
 /**
- * UI types. They mirror what the FastAPI endpoints in docs/PRD.md §11 will return.
+ * UI types. Built from the FastAPI responses by src/lib/adapters.ts.
  * Every rating, point, gate, total and rank is computed by the backend; the UI only displays it.
+ * Points and totals are strings exactly as the API sends them ("67.50"): never re-rounded here.
  */
 
 export type Rating = "Yes" | "Maybe" | "No";
@@ -12,129 +13,149 @@ export type RankingGroup = "group1" | "group2";
 /** A rating together with the points the backend awarded for it. */
 export interface ScoredRating {
   rating: Rating;
-  points: number;
+  points: string;
 }
 
 export interface BatchSummary {
   id: string;
+  createdAt: string;
   label: string;
+  status: string;
+  complete: boolean;
   fileCount: number;
+  processed: number;
   assessedCount: number;
-  processingCount: number;
   unreadableCount: number;
-  doneCount: number;
+  processingCount: number;
   evaluationDate: string;
 }
 
 export type FileStatus =
-  | { kind: "assessed"; total: number }
+  | { kind: "assessed"; total: string; group: RankingGroup }
   | { kind: "extracting" }
   | { kind: "reading" }
   | { kind: "queued" }
-  | { kind: "unreadable" };
+  | { kind: "unreadable"; reason: string };
 
 export interface UploadedFile {
+  id: string;
   fileName: string;
-  pages: number;
+  candidateName: string | null;
+  pages: number | null;
   status: FileStatus;
-  note: string;
-  unusualText?: boolean;
+  unusualText: boolean;
+  needsReview: boolean;
 }
 
 export interface UnreadableFile {
+  id: string;
   fileName: string;
   reason: string;
   uploadedAt: string;
+  retryable: boolean;
 }
 
 export interface RankingRow {
   id: string;
-  rank: string;
+  rank: number;
   name: string;
   fileName: string;
   group: RankingGroup;
   materialsInvoicing: ScoredRating;
   arFollowThrough: ScoredRating;
-  combinedAr: number;
+  combinedAr: string;
   payroll: ScoredRating;
   vendorAp: Rating;
   degreeGate: GateStatus;
   excelGate: GateStatus;
-  total: number;
+  total: string;
   /** Empty when no human review is needed. */
   reviewReasons: string[];
 }
 
 export interface Citation {
   fileName: string;
-  section: string;
-  page: number;
+  section: string | null;
+  page: number | null;
 }
 
 export interface JobContext {
-  title: string;
-  employer: string;
-  datesAsWritten: string;
-  calculatedMonths: number;
+  title: string | null;
+  employer: string | null;
+  datesAsWritten: string | null;
+  calculatedTenure: string | null;
 }
 
 export interface ExcludedEvidence {
   text: string;
   reason: string;
+  where: string | null;
 }
 
 export interface CriterionEvidence {
   key: string;
   heading: string;
-  displayOnly?: boolean;
+  displayOnly: boolean;
   summary: string;
   result: ScoredRating;
-  maxPoints: number;
-  missingFact?: string;
-  job?: JobContext;
-  quote: string;
-  citation: Citation;
-  verified: boolean;
+  maxPoints: string;
+  missingFacts: string[];
+  job: JobContext | null;
+  quote: string | null;
+  citation: Citation | null;
   excluded: ExcludedEvidence[];
 }
 
-export type TenureStatus = "qualifies" | "excluded";
+export type TenureStatus = "qualifies" | "excluded_by_tenure" | "uncertain" | "unknown";
 
 export interface WorkHistoryEntry {
-  employer: string;
-  title: string;
-  datesAsWritten: string;
-  calculatedMonths: number;
+  employer: string | null;
+  title: string | null;
+  datesAsWritten: string | null;
+  calculatedTenure: string;
   tenureStatus: TenureStatus;
+  flags: string[];
 }
 
 export interface UnusualTextFlag {
-  type: string;
-  page: number;
+  kind: string;
+  label: string;
+  /** Hidden text was removed from the evidence; visible instruction-like text stays but is flagged. */
+  removed: boolean;
+  page: number | null;
   text: string;
 }
 
 export interface GateEvidence {
+  gate: string;
   status: GateStatus;
-  statement?: string;
-  quote?: string;
-  citation?: Citation;
-  reasoning: string;
+  reason: string;
+  flags: string[];
+  quotes: { text: string; citation: Citation }[];
+}
+
+export interface VerificationSummary {
+  verifiedExact: number;
+  verifiedFuzzy: number;
+  dropped: { field: string; reason: string; value: string }[];
+  adjustments: { field: string; change: string; value: string }[];
 }
 
 export interface CandidateDetail {
+  assessed: true;
   id: string;
   name: string;
-  rank: string;
-  group: RankingGroup;
+  nameVerified: boolean;
+  rank: number | null;
+  group: RankingGroup | null;
   fileName: string;
   degreeGate: GateStatus;
   excelGate: GateStatus;
-  total: number;
-  materialsInvoicing: number;
-  arFollowThrough: number;
-  combinedAr: number;
-  payroll: number;
+  total: string;
+  materialsInvoicing: string;
+  arFollowThrough: string;
+  combinedAr: string;
+  payroll: string;
   vendorAp: Rating;
   reviewReasons: string[];
   unusualText: UnusualTextFlag[];
@@ -142,43 +163,59 @@ export interface CandidateDetail {
   workHistory: WorkHistoryEntry[];
   education: GateEvidence;
   excel: GateEvidence;
-  corrections: string[];
+  verification: VerificationSummary;
+}
+
+export interface NotAssessedCandidate {
+  assessed: false;
+  id: string;
+  fileName: string;
+  status: string;
+  reason: string | null;
+  unusualText: UnusualTextFlag[];
 }
 
 export type ChatScope = "batch" | "single";
+
+export type ClaimLabel = "Documented" | "Uncertain" | "Not found in reviewed documents";
+
+export interface Claim {
+  text: string;
+  label: ClaimLabel;
+  candidateId: string | null;
+  candidateName: string | null;
+  citation: Citation | null;
+  excerpt: string | null;
+  note: string | null;
+}
+
+export interface Answer {
+  id: string;
+  question: string;
+  candidateId: string | null;
+  status: "running" | "done" | "failed";
+  kind: string | null;
+  progress: { done: number; total: number };
+  error: string | null;
+  header: string | null;
+  interpretation: string | null;
+  summary: string | null;
+  claims: Claim[];
+  removedClaims: number;
+  notAssessed: { fileName: string; reason: string }[];
+  clarification: { message: string; options: { candidateId: string; name: string | null; fileName: string }[] } | null;
+}
 
 export interface ChatHistoryItem {
   id: string;
   title: string;
   scopeLabel: string;
   when: string;
+  candidateId: string | null;
 }
 
-export interface ChatFinding {
-  candidateName: string;
-  summary: string;
-  quote: string;
-  citation: Citation;
+export interface CandidateOption {
+  id: string;
+  name: string;
+  detail: string;
 }
-
-export type ChatMessage =
-  | { id: string; role: "user"; scope: ChatScope; candidateName?: string; text: string }
-  | {
-      id: string;
-      role: "assistant";
-      kind: "batch";
-      coverage: string;
-      documented: { count: number; items: ChatFinding[] };
-      uncertain: { count: number; heading: string; items: ChatFinding[] };
-      unreadable: { fileName: string; reason: string }[];
-    }
-  | {
-      id: string;
-      role: "assistant";
-      kind: "single";
-      headline: string;
-      summary: string;
-      quote: string;
-      citation: Citation;
-      notFound: string[];
-    };

@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui/Icon";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { UnreadableFile } from "@/lib/types";
 import { NotScoredBadge } from "./NotScoredBadge";
 
@@ -25,15 +26,24 @@ export function UnreadableTable({ files }: { files: UnreadableFile[] }) {
           </thead>
           <tbody className="divide-y divide-border text-body-md">
             {files.map((file) => (
-              <tr key={file.fileName} className="hover:bg-surface-subtle">
-                <td className="px-lg py-sm font-label text-label-lg text-on-surface flex items-center gap-sm">
-                  <Icon name="description" className="text-[18px] text-text-muted" />
-                  <span>{file.fileName}</span>
+              <tr key={file.id} className="hover:bg-surface-subtle">
+                <td className="px-lg py-sm font-label text-label-lg text-on-surface">
+                  <span className="flex items-center gap-sm">
+                    <Icon name="description" className="text-[18px] text-text-muted shrink-0" />
+                    <span className="break-all">{file.fileName}</span>
+                  </span>
                 </td>
                 <td className="px-md py-sm text-text-secondary">{file.reason}</td>
-                <td className="px-md py-sm text-text-muted tabular-nums">{file.uploadedAt}</td>
+                <td className="px-md py-sm text-text-muted tabular-nums whitespace-nowrap">{file.uploadedAt}</td>
                 <td className="px-lg py-sm">
-                  <NotScoredBadge />
+                  <div className="flex flex-col items-start gap-xs">
+                    <NotScoredBadge />
+                    {file.retryable && (
+                      <StatusBadge tone="info" icon="refresh" iconSize={14} labelSize="sm">
+                        Can be retried
+                      </StatusBadge>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { UnreadableTable } from "@/components/unreadable/UnreadableTable";
-import { unreadableFiles } from "@/lib/mock-data";
+import { UnreadableView } from "@/components/unreadable/UnreadableView";
 
 export const metadata: Metadata = { title: "Could Not Be Assessed" };
 
@@ -21,13 +20,13 @@ export default function CouldNotBeAssessedPage() {
             These files are not ranked and are never scored as zero.
           </h3>
           <p className="font-body text-body-md text-text-secondary mt-xs">
-            An unreadable file is a technical limitation (such as a scanned image without a text layer or password
-            protection) and is not a judgement about the candidate. Please open these files manually.
+            An unreadable file is a technical limitation (such as a scanned image without a text layer, password
+            protection or an AI service error) and is not a judgement about the candidate. Please open these files manually.
           </p>
         </div>
       </section>
 
-      <UnreadableTable files={unreadableFiles} />
+      <UnreadableView />
     </main>
   );
 }

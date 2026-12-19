@@ -22,9 +22,35 @@ export function UploadErrorNotice({
           <p className="font-body text-body-md text-on-surface mt-xs">{message}</p>
         </div>
       </div>
-      <Button icon="refresh" className="shrink-0" onClick={onRetry}>
-        Retry upload
-      </Button>
+      {onRetry && (
+        <Button icon="refresh" className="shrink-0" onClick={onRetry}>
+          Retry upload
+        </Button>
+      )}
+    </section>
+  );
+}
+
+export function UploadingNotice({ count, fraction }: { count: number; fraction: number }) {
+  const percent = Math.round(fraction * 100);
+  return (
+    <section className="bg-surface border border-border rounded p-lg flex flex-col gap-sm" aria-live="polite">
+      <div className="flex items-center gap-sm">
+        <Icon name="cloud_upload" className="text-[20px] text-action" />
+        <span className="font-headline text-headline-sm text-on-surface tabular-nums">
+          Uploading {count} {count === 1 ? "file" : "files"} — {percent}%
+        </span>
+      </div>
+      <div
+        className="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden"
+        role="progressbar"
+        aria-label="Upload progress"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div className="h-full bg-action rounded-full" style={{ width: `${percent}%` }} />
+      </div>
     </section>
   );
 }
@@ -33,9 +59,9 @@ export function UploadEmptyState() {
   return (
     <section className="bg-surface border border-border rounded p-2xl text-center flex flex-col items-center gap-sm">
       <Icon name="inbox" className="text-[32px] text-text-subtle" />
-      <h3 className="font-headline text-headline-md text-on-surface">No resumes in this batch yet</h3>
+      <h3 className="font-headline text-headline-md text-on-surface">No batch uploaded yet</h3>
       <p className="font-body text-body-md text-text-secondary max-w-[65ch]">
-        Drop a folder or select multiple PDF resumes above to begin automated fact extraction and scoring.
+        Select a folder or several PDF resumes above to start fact extraction and scoring.
       </p>
     </section>
   );
