@@ -92,34 +92,50 @@ npm run build        # production build; serve it with: npm run start
 There are no frontend unit tests. The screens were checked in the browser against the full sample
 run; the results are in [frontend/FRONTEND_PLAN.md](frontend/FRONTEND_PLAN.md) under "F7 results".
 
-## Deploy (free: Vercel + Render + Neon)
+## Deploy (AWS EC2 for the API, Vercel for the web app)
 
-The web app runs on Vercel, the API on Render (from [render.yaml](render.yaml)) and the database on
-Neon Postgres. All three have free plans. The API can't run on Vercel: batches are processed in
-background threads after the upload returns, and a 162-resume batch takes about 14 minutes.
+The API and its Postgres database run on one AWS EC2 server (Ubuntu 24.04, `t3.micro`), behind
+Caddy for HTTPS. The web app runs on Vercel and calls the API directly from the browser. The API
+can't run on Vercel or Lambda: batches are processed in background threads after the upload
+returns, and a 162-resume batch takes about 14 minutes.
 
-1. **Database (Neon).** Create a project at neon.tech and copy its connection string
-   (`postgresql://…?sslmode=require`). Tables are created on the API's first start.
-2. **API (Render).** New → Blueprint → pick this repository. Render reads `render.yaml` and asks for:
-   `GEMINI_API_KEY`, `DATABASE_URL` (the Neon string) and `CORS_ORIGINS` (leave a placeholder such as
-   `http://localhost:3000` until step 4). When it is live, open `https://<service>.onrender.com/api/health`.
-3. **Web app (Vercel).** From `frontend/`: `vercel link`, then
-   `vercel env add NEXT_PUBLIC_API_URL production` with the Render address (no trailing slash), then
-   `vercel deploy --prod`. In the dashboard instead: import the repository, set Root Directory to
-   `frontend` and add the same variable. The variable is built into the page, so redeploy after
-   changing it.
-4. **Connect them.** In Render, set `CORS_ORIGINS` to the Vercel address (for example
-   `https://<project>.vercel.app`; several are comma-separated). Render redeploys by itself.
+**Server (once).** Launch an Ubuntu 24.04 instance with a fixed (Elastic) IP; open ports 80 and 443
+to everyone and 22 to your own IP. A free hostname for that IP is `<a-b-c-d>.sslip.io`. Then, from the
+repository root:
 
-Free-plan limits to know:
+```bash
+deploy/aws/deploy.sh ubuntu@<ip> ~/.ssh/<key>.pem        # on a new server this only copies the code
+ssh -i ~/.ssh/<key>.pem ubuntu@<ip> 'sudo bash ~/hiring-review-src/deploy/aws/setup.sh <a-b-c-d>.sslip.io'
+```
 
-- Render stops a free service after 15 minutes without requests; the next request waits about a
-  minute while it starts. Open `/api/health` before a demo.
-- An open Upload, Ranking or Chat page polls the API, which keeps it awake. If every page is closed
-  in the middle of a batch, the service can stop and the unfinished files are listed as
-  "processing was interrupted". Upload those files again; files already read are cached.
-- Render's disk is wiped on every restart, so data lives in Neon. Render's own free Postgres is
-  deleted after 30 days, which is why Neon is used.
+[deploy/aws/setup.sh](deploy/aws/setup.sh) installs Python, Postgres 16 and Caddy, creates the
+`hiring` service user and database (local socket, no password), writes `/opt/hiring-review/.env`
+and starts the `hiring-review-api` service. Caddy gets the HTTPS certificate by itself.
+
+**AI key.** Add it to the server's `.env` yourself (this copies only that line from your local `.env`):
+
+```bash
+grep '^GEMINI_API_KEY=' .env | ssh -i ~/.ssh/<key>.pem ubuntu@<ip> \
+  'sudo sed -i "/^GEMINI_API_KEY=/d" /opt/hiring-review/.env && sudo tee -a /opt/hiring-review/.env >/dev/null && sudo systemctl restart hiring-review-api'
+```
+
+**Web app (Vercel).** From `frontend/`: `vercel link`, `vercel env add NEXT_PUBLIC_API_URL production`
+with `https://<a-b-c-d>.sslip.io` (no trailing slash), then `vercel deploy --prod`. The variable is
+built into the page, so redeploy after changing it. Then allow the web app's address on the server:
+set `CORS_ORIGINS=https://<project>.vercel.app` in `/opt/hiring-review/.env` (comma-separate several)
+and run `sudo systemctl restart hiring-review-api`.
+
+**Updates.** Commit, then `deploy/aws/deploy.sh ubuntu@<ip> ~/.ssh/<key>.pem`. Only committed files
+are sent, so `.env`, databases and `docs/Sample Resumes/` stay on this machine. The server's `.env`
+and database are kept. Logs: `sudo journalctl -u hiring-review-api -f`.
+
+**Cost.** `t3.micro` is in the AWS Free Tier. On accounts opened after 15 July 2025 that means the
+free plan's credits (up to $200, for 6 months), which this server, its public IP and its disk draw
+from; every other running instance draws from the same credits.
+
+**Alternative (Render).** [render.yaml](render.yaml) runs the API on Render's free plan with
+`DATABASE_URL` pointing at a hosted Postgres such as Neon. Render stops a free service after 15
+minutes without requests (about a minute to wake) and wipes its disk on restart.
 
 ## API
 
