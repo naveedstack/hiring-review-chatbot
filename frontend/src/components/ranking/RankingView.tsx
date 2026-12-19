@@ -8,6 +8,7 @@ import { toRankingRows } from "@/lib/adapters";
 import { api } from "@/lib/api";
 import { useBatch } from "@/lib/batch-context";
 import { usePolling } from "@/lib/use-polling";
+import { ExportButton } from "./ExportButton";
 import { RankingFilters, filterRows, initialFilters } from "./RankingFilters";
 import { RankingLegend } from "./RankingLegend";
 import { RankingTable } from "./RankingTable";
@@ -69,6 +70,7 @@ export function RankingView() {
             "Group 1 (both gates met) ranks above Group 2; within each group, by total score."
           )
         }
+        actions={batchId && data ? <ExportButton key={batchId} batchId={batchId} ready={data.complete} /> : undefined}
       />
       {body}
     </main>

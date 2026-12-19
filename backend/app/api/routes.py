@@ -5,10 +5,11 @@ Scoring and ranking are decided in app.core; these handlers never compute rating
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from app.core import llm
+from app.core.export import MEDIA_TYPE as XLSX_MEDIA_TYPE
 from app.db import repo
 from app.db.engine import session_scope
 from app.db.models import FILE_NOT_ASSESSED
@@ -105,6 +106,17 @@ def batch_unreadable(request: Request, batch_id: str) -> dict:
 @router.get("/batches/{batch_id}/candidates/{candidate_id}")
 def candidate_detail(request: Request, batch_id: str, candidate_id: int) -> dict:
     return _found(views.candidate_detail, _runner(request).engine, batch_id, candidate_id)
+
+
+@router.get("/batches/{batch_id}/export.xlsx")
+def export_batch(request: Request, batch_id: str) -> Response:
+    """Excel workbook for a finished batch: Ranking, Evidence and Scoring Rules tabs."""
+    try:
+        name, content = _found(views.export_workbook, _runner(request).engine, batch_id)
+    except views.NotReady as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return Response(content=content, media_type=XLSX_MEDIA_TYPE,
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.post("/batches/{batch_id}/retry", status_code=202)

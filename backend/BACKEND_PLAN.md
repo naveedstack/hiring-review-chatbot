@@ -18,7 +18,7 @@ The Scoring Rules win over both.
 | 7 | Safety: trap files and injection tests | ✅ | — |
 | 8 | Accuracy pass (hand-check against the rules) | ✅ | — |
 | 9 | Backend docs (README, NOTES, ASSUMPTIONS) | ✅ | — |
-| 10 | Optional features | 💤 | Phases 0–9 + frontend done |
+| 10 | Optional features | 🔄 Excel export done | Phases 0–9 + frontend done |
 
 **One change from PRD §11 (approved by user 2026-12-19, recorded in PRD §11 as step 3b):** the PRD builds the database in step 5, after
 extraction (step 4). But the extraction cache lives in the database, and running the AI over 162
@@ -270,7 +270,10 @@ Only after the core and the frontend are done (PRD §11 step 10), in this order:
 
 1. **Reviewer corrections:** `POST /api/candidates/{cid}/corrections` → override a rating with a
    reason → score recalculated by `scoring.py` → row in `correction` table (who, when, old, new).
-2. **Excel export:** Ranking / Evidence / Scoring Rules tabs (openpyxl).
+2. **Excel export:** Ranking / Evidence / Scoring Rules tabs (openpyxl). ✅ Built on 2026-12-19:
+   `app/core/export.py`, `GET /api/batches/{id}/export.xlsx`, 15 tests in `tests/test_export.py`,
+   decisions X1–X7 in `docs/ASSUMPTIONS.md`. On the 162-resume batch the file is built in under a
+   second (161 ranking rows, 1,316 evidence rows) and every ranking row matches the API.
 3. **Duplicate detection:** same hash; same person by normalised name + email/phone.
 4. **OCR** for image-only PDFs (Tesseract is installed), labelled "read by OCR: verify excerpts".
 5. **Deployment:** add `psycopg[binary]`, set `DATABASE_URL` to Postgres, deploy backend.

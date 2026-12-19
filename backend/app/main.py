@@ -42,7 +42,8 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None,
     app.state.runner = runner
     app.state.qa = qa_service
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_credentials=False,
-                       allow_methods=["GET", "POST"], allow_headers=["*"])
+                       allow_methods=["GET", "POST"], allow_headers=["*"],
+                       expose_headers=["Content-Disposition"])  # the export's file name
     app.include_router(router)
     return app
 

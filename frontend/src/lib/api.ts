@@ -21,7 +21,8 @@ export function isUnreachable(error: unknown): boolean {
   return error instanceof ApiError && error.status === 0;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** Sends the request and returns the response, or throws an ApiError carrying the API's own message. */
+async function send(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
@@ -38,7 +39,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(detail || `Request failed (${response.status})`, response.status, detail);
   }
-  return response.json() as Promise<T>;
+  return response;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await send(path, init)).json() as Promise<T>;
 }
 
 // --- response types ---------------------------------------------------------------------------
@@ -273,6 +278,16 @@ export const api = {
   answer: (batchId: string, answerId: string) => request<ApiAnswer>(`/api/batches/${batchId}/answers/${answerId}`),
   answers: (batchId: string) => request<ApiAnswerHistoryItem[]>(`/api/batches/${batchId}/answers`),
 };
+
+/**
+ * The Excel export of a finished batch (Ranking, Evidence and Scoring Rules tabs), built by the
+ * backend. The file name comes from the Content-Disposition header.
+ */
+export async function exportBatch(batchId: string): Promise<{ blob: Blob; fileName: string }> {
+  const response = await send(`/api/batches/${batchId}/export.xlsx`);
+  const named = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "");
+  return { blob: await response.blob(), fileName: named?.[1] ?? "resume-review.xlsx" };
+}
 
 /**
  * Upload with progress (fetch cannot report upload progress). Resolves with the new batch id.

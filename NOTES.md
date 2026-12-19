@@ -102,20 +102,36 @@ retried. If the API is down, every screen says so instead of showing an empty ba
   with no headings and no dates gives code little to check positions against; hidden text placed
   exactly over visible text is not detected.
 
+## Optional feature built: Excel export
+
+The Ranking screen has an **Export to Excel** button. The file has the three tabs the brief asks
+for:
+
+- **Ranking:** the table as on screen, in rank order, with points as numbers to two decimals.
+  Files that could not be assessed are listed below it with their reason and no score.
+- **Evidence:** one row per quote behind each rating and gate, with file, section, page, dates as
+  written and calculated tenure. Evidence that was looked at but not counted is there too, with
+  the reason (for example, excluded by tenure).
+- **Scoring Rules:** the rules word for word, one per row. A test fails if a row is not in the
+  Scoring Rules document.
+
+The export makes no AI call and computes nothing: it lays out the stored scores, and a test
+compares it with the API row for row. Resume text is written as text cells, so a line that starts
+with "=" is shown as written and cannot run as a formula.
+
 ## What I'd build next
 
 1. **Reviewer corrections** that recalculate the score, with an audit log. The table and endpoint
    design already exist.
-2. **Excel export** with Ranking, Evidence and Scoring Rules tabs.
-3. **Duplicate detection:** the same file twice (same hash), and the same person in two files
+2. **Duplicate detection:** the same file twice (same hash), and the same person in two files
    (name plus contact details).
-4. **OCR** for image-only PDFs, so they can be assessed instead of only listed.
-5. A small **labelled evaluation set** (rating per criterion per resume) to measure extraction
+3. **OCR** for image-only PDFs, so they can be assessed instead of only listed.
+4. A small **labelled evaluation set** (rating per criterion per resume) to measure extraction
    accuracy over prompt changes and the variation between runs, instead of spot checks.
-6. A **deployed** version: Postgres via `DATABASE_URL`, OpenAI via `LLM_PROVIDER`, background jobs in
+5. A **deployed** version: Postgres via `DATABASE_URL`, OpenAI via `LLM_PROVIDER`, background jobs in
    a proper queue. Everything so far ran on Gemini; the OpenAI path has not been run live.
-7. **A labelled check of the tag rules.** Code now checks the words of each excerpt before a tag can
+6. **A labelled check of the tag rules.** Code now checks the words of each excerpt before a tag can
    decide a rating or a gate (product named as what was invoiced, customer side of a reconciliation,
    degree level, a described Excel build). The word lists were tuned on this sample and on synthetic
-   cases; they need the labelled set from point 5 to measure what they miss.
-8. **Frontend tests.** The screens were checked by hand in the browser; there are no automated ones.
+   cases; they need the labelled set from point 4 to measure what they miss.
+7. **Frontend tests.** The screens were checked by hand in the browser; there are no automated ones.

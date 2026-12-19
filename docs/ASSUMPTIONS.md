@@ -209,3 +209,14 @@ Checked: Joshua Waddy, MORRIS (YUKUN) LEE, Wanita Glover, Adriana Guerrero, Isab
   while the other eight columns scroll sideways; long names and file names are cut with "…" and
   shown in full on hover. No column was removed.
 
+## Excel export (optional feature, 19 Dec 2026)
+
+| # | Decision | Status |
+|---|---|---|
+| X1 | The export is an Excel file, not CSV: the brief asks for three tabs (Ranking, Evidence, Scoring Rules) and a CSV file holds one table. `openpyxl` was already in the PRD's dependency list. `GET /api/batches/{id}/export.xlsx` builds it from the stored scores, with no AI call, so it always shows the same values as the screens. | Decided |
+| X2 | Resume text, file names and candidate names are untrusted. Every string is written as a text cell, so text that starts with "=" is shown as written and never runs as a formula. Characters Excel cannot store (control characters) are removed and a cell is cut at Excel's 32,767-character limit; the words are otherwise unchanged. | Decided |
+| X3 | Files that could not be assessed are listed with their reason on the Ranking tab, below the table and outside its filter, with no rank, rating or points. A fourth tab would break the brief's "three tabs". | Decided |
+| X4 | Points are number cells with the format `0.00`, so they sort and filter as numbers and still read "67.50". Every point value is a multiple of 0.50, so the number in the cell is exact. | Decided |
+| X5 | The Evidence tab has one row per quote: the evidence behind each rating and gate, and the evidence that was looked at but not counted (excluded by tenure, job length uncertain, not tied to a dated job, does not qualify), each with file, section, page, dates as written and calculated tenure. A rating with nothing behind it has a row that says "No qualifying evidence found". | Decided |
+| X6 | The Scoring Rules tab repeats the Scoring Rules document word for word, one rule per row; a test fails if any row is not in the document. Point values on that tab come from `rules.POINTS`, the same constants the scoring code uses. | Decided |
+| X7 | A batch that is still processing cannot be exported (HTTP 409), and the button is disabled until then: a partial ranking saved to a file would outlive the moment it was true. | Decided |

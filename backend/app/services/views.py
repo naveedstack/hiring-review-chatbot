@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.core import rules
+from app.core import export, rules
 from app.core.scoring import format_points
 from app.db import repo
 from app.db.engine import Engine, session_scope
@@ -24,6 +24,10 @@ _WS_RE = re.compile(r"\s+")
 
 
 class NotFound(LookupError):
+    pass
+
+
+class NotReady(RuntimeError):
     pass
 
 
@@ -159,6 +163,36 @@ def ranking(engine: Engine, batch_id: str) -> dict[str, Any]:
         "evaluation_date": rules.EVALUATION_DATE.isoformat(),
         "rows": [_ranking_row(r, payloads[int(r.row.candidate_id)]) for r in ranked],
     }
+
+
+def export_data(engine: Engine, batch_id: str) -> dict[str, Any]:
+    """Everything the Excel export shows, for a finished batch: the ranking rows in rank order, each
+    with its evidence, and the files that could not be assessed. Same values as the screens."""
+    with session_scope(engine) as s:
+        summary = batch_summary(s, _require_batch(s, batch_id))
+    if not summary["complete"]:
+        raise NotReady(f"Batch still processing ({summary['processed']} of {summary['total_files']} files done). "
+                       "The export needs every resume.")
+    ranked, not_assessed, payloads = batch_ranking(engine, batch_id)
+    candidates = []
+    for r in ranked:
+        payload = payloads[int(r.row.candidate_id)]
+        candidates.append({
+            **_ranking_row(r, payload),
+            "criteria": [_criterion(payload[c]) for c in CRITERIA],
+            "gates": [_gate(payload["degree_gate"]), _gate(payload["excel_gate"])],
+        })
+    return {
+        **{k: summary[k] for k in ("batch_id", "created_at", "evaluation_date", "total_files", "assessed", "not_assessed")},
+        "candidates": candidates,
+        "not_assessed_files": [{"file_name": n.file_name, "reason": n.reason} for n in not_assessed],
+    }
+
+
+def export_workbook(engine: Engine, batch_id: str) -> tuple[str, bytes]:
+    """File name and bytes of the Excel export (Ranking, Evidence, Scoring Rules tabs)."""
+    data = export_data(engine, batch_id)
+    return export.file_name(data), export.build_workbook(data)
 
 
 # --- candidate detail -------------------------------------------------------------------------------
