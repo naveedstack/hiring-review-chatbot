@@ -1,0 +1,463 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload &amp; Processing — Resume Review — Excel &amp; Cost Accountant</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E3A8A',
+        'on-primary': '#FFFFFF',
+        'primary-muted': '#DBEAFE',
+        'sidebar-hover': '#1E40AF',
+        'sidebar-text': '#E2E8F0',
+        'action': '#2563EB',
+        'on-action': '#FFFFFF',
+        'action-hover': '#1D4ED8',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F8FAFC',
+        'surface-muted': '#F1F5F9',
+        'on-surface-muted': '#475569',
+        'border': '#E2E8F0',
+        'quote-border': '#CBD5E1',
+        'text-secondary': '#475569',
+        'text-muted': '#64748B',
+        'text-subtle': '#94A3B8',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#15803D',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#B45309',
+        'neutral-container': '#F1F5F9',
+        'on-neutral-container': '#475569',
+        'mismatch-container': '#FFE4E6',
+        'on-mismatch-container': '#BE123C',
+        'safety-container': '#EDE9FE',
+        'on-safety-container': '#6D28D9',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'md': '6px',
+        'DEFAULT': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'score': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'score-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'disclosure': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'disclosure': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'disclosure': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar Navigation -->
+    <aside class="w-[240px] shrink-0 bg-primary text-on-primary min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="px-lg py-md border-b border-on-primary/15">
+          <div data-design-text-token="label-md" class="font-label text-label-md text-primary-muted uppercase tracking-wider">Metals Distributor</div>
+          <div data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-primary mt-xs">Hiring Review</div>
+        </div>
+        <nav aria-label="Primary navigation" class="p-sm flex flex-col gap-xs">
+          <a href="../upload-processing/UploadAndProcessing.html" aria-current="page" class="flex items-center justify-between px-md py-sm rounded-md bg-sidebar-hover text-on-primary">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Upload</span>
+            </span>
+          </a>
+          <a href="../ranking-table/RankingTable.html" class="flex items-center justify-between px-md py-sm rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">leaderboard</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Ranking</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-on-primary/15 text-on-primary tabular-nums">161</span>
+          </a>
+          <a href="../chat/ChatWithCitations.html" class="flex items-center justify-between px-md py-sm rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Chat</span>
+            </span>
+          </a>
+          <a href="../could-not-be-assessed/CouldNotBeAssessed.html" class="flex items-center justify-between px-md py-sm rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Could not be assessed</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-on-primary/15 text-on-primary tabular-nums">1</span>
+          </a>
+          <a href="../scoring-rules/ScoringRules.html" class="flex items-center justify-between px-md py-sm rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rule</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Scoring rules</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+      <div class="p-md border-t border-on-primary/15">
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-primary-muted">
+          Decision-support tool. Every score links to verbatim resume text.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top Bar -->
+      <header class="h-14 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-20">
+        <div class="flex items-center gap-md">
+          <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-primary">Resume Review — Excel &amp; Cost Accountant</h1>
+        </div>
+        <div class="flex items-center gap-sm">
+          <div class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-surface-subtle border border-border text-on-surface">
+            <span class="material-symbols-outlined text-[16px] text-text-secondary" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Batch: Dec 19, 2026 — 162 files</span>
+            <span class="material-symbols-outlined text-[16px] text-text-muted" aria-hidden="true">expand_more</span>
+          </div>
+          <div class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-neutral-container text-on-neutral-container">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Evaluation date: December 16, 2026</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-lg max-w-[1200px] w-full mx-auto flex flex-col gap-lg">
+        <!-- Page Title + View State Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary">Upload &amp; Processing</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary mt-xs">
+              Upload candidate resume PDFs in bulk to extract verbatim job evidence and score against fixed rules.
+            </p>
+          </div>
+          <div class="flex items-center gap-xs bg-surface border border-border rounded-md p-xs" role="group" aria-label="Preview upload states">
+            <button type="button" data-state-btn="processing" class="px-md py-xs rounded-sm bg-primary text-on-primary font-label text-label-md">Processing</button>
+            <button type="button" data-state-btn="empty" class="px-md py-xs rounded-sm text-text-secondary hover:bg-surface-subtle font-label text-label-md">Empty state</button>
+            <button type="button" data-state-btn="error" class="px-md py-xs rounded-sm text-text-secondary hover:bg-surface-subtle font-label text-label-md">Error state</button>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <section aria-label="Resume PDF upload dropzone" class="bg-surface border-2 border-dashed border-quote-border rounded p-xl flex flex-col items-center justify-center text-center gap-sm hover:border-action transition-colors duration-state-change">
+          <div class="w-12 h-12 rounded-full bg-surface-subtle border border-border flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">cloud_upload</span>
+          </div>
+          <p data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">
+            Drop resume PDFs here or browse — upload many files at once.
+          </p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">
+            Accepts multiple .pdf files. Text is extracted verbatim without OCR; unreadable files are flagged for manual review.
+          </p>
+          <div class="mt-xs">
+            <button type="button" class="inline-flex items-center gap-sm px-md py-sm rounded-md bg-surface text-on-surface border border-border hover:bg-surface-subtle focus:outline-none focus:ring-2 focus:ring-action">
+              <span class="material-symbols-outlined text-[18px] text-action" aria-hidden="true">attach_file</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Browse PDF files</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- STATE: ERROR -->
+        <section id="state-error" hidden class="bg-mismatch-container border border-on-mismatch-container/20 rounded p-lg flex items-start justify-between gap-md">
+          <div class="flex items-start gap-md">
+            <span class="material-symbols-outlined text-[22px] text-on-mismatch-container mt-xs" aria-hidden="true">error</span>
+            <div>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-mismatch-container">Upload failed — connection interrupted</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface mt-xs">
+                14 of 162 files could not be transferred due to a network timeout. No partial scores were saved for those files.
+              </p>
+            </div>
+          </div>
+          <button type="button" class="inline-flex items-center gap-xs px-md py-sm rounded-md bg-surface text-on-surface border border-border hover:bg-surface-subtle shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Retry upload</span>
+          </button>
+        </section>
+
+        <!-- STATE: EMPTY -->
+        <section id="state-empty" hidden class="bg-surface border border-border rounded p-2xl text-center flex flex-col items-center gap-sm">
+          <span class="material-symbols-outlined text-[32px] text-text-subtle" aria-hidden="true">inbox</span>
+          <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">No resumes in this batch yet</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary max-w-prose">
+            Drop a folder or select multiple PDF resumes above to begin automated fact extraction and scoring.
+          </p>
+        </section>
+
+        <!-- STATE: PROCESSING (DEFAULT) -->
+        <div id="state-processing" class="flex flex-col gap-lg">
+          <!-- Overall Progress + Primary Action -->
+          <section class="bg-surface border border-border rounded p-lg flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-md">
+              <div class="flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[20px] text-action" aria-hidden="true">sync</span>
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface tabular-nums">Processing 162 files — 118 done</span>
+              </div>
+              <a href="../ranking-table/RankingTable.html" class="inline-flex items-center gap-sm px-md py-sm rounded-md bg-action text-on-action hover:bg-action-hover focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2 transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">View ranking</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+            <div class="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden" role="progressbar" aria-valuenow="118" aria-valuemin="0" aria-valuemax="162">
+              <div class="h-full bg-action rounded-full" style="width: 72.8%;"></div>
+            </div>
+          </section>
+
+          <!-- Summary Stat Cards -->
+          <section aria-label="Batch summary counters" class="grid grid-cols-2 lg:grid-cols-4 gap-md">
+            <div class="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Uploaded</span>
+              <span data-design-text-token="score-lg" class="font-score text-score-lg text-on-surface tabular-nums">162</span>
+            </div>
+            <div class="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-success-container">Assessed</span>
+              <span data-design-text-token="score-lg" class="font-score text-score-lg text-on-surface tabular-nums">158</span>
+            </div>
+            <div class="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-action">Processing</span>
+              <span data-design-text-token="score-lg" class="font-score text-score-lg text-on-surface tabular-nums">3</span>
+            </div>
+            <div class="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-neutral-container">Could not be assessed</span>
+              <span data-design-text-token="score-lg" class="font-score text-score-lg text-on-surface tabular-nums">1</span>
+            </div>
+          </section>
+
+          <!-- File List Table -->
+          <section class="bg-surface border border-border rounded overflow-hidden">
+            <div class="px-lg py-md border-b border-border flex items-center justify-between">
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Uploaded files</h3>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Showing 7 recent rows of 162</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-subtle border-b border-border">
+                  <tr>
+                    <th scope="col" class="px-lg py-sm font-label text-label-md text-text-secondary">File name</th>
+                    <th scope="col" class="px-md py-sm font-label text-label-md text-text-secondary text-right">Pages</th>
+                    <th scope="col" class="px-md py-sm font-label text-label-md text-text-secondary">Status</th>
+                    <th scope="col" class="px-lg py-sm font-label text-label-md text-text-secondary">Notes &amp; flags</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr class="hover:bg-surface-subtle">
+                    <td class="px-lg py-sm font-label text-label-lg text-on-surface">Priya Raman.pdf</td>
+                    <td class="px-md py-sm font-body text-body-md text-text-secondary text-right tabular-nums">2</td>
+                    <td class="px-md py-sm">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-success-container text-on-success-container">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Assessed · 100.00</span>
+                      </span>
+                    </td>
+                    <td class="px-lg py-sm font-body text-body-sm text-text-muted">Group 1 — Both gates met</td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle">
+                    <td class="px-lg py-sm font-label text-label-lg text-on-surface">Jordan Ellis.pdf</td>
+                    <td class="px-md py-sm font-body text-body-md text-text-secondary text-right tabular-nums">2</td>
+                    <td class="px-md py-sm">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-success-container text-on-success-container">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Assessed · 67.50</span>
+                      </span>
+                    </td>
+                    <td class="px-lg py-sm">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-safety-container text-on-safety-container">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">shield</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Unusual text detected</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle">
+                    <td class="px-lg py-sm font-label text-label-lg text-on-surface">Marcus Hale.pdf</td>
+                    <td class="px-md py-sm font-body text-body-md text-text-secondary text-right tabular-nums">3</td>
+                    <td class="px-md py-sm">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-success-container text-on-success-container">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Assessed · 87.50</span>
+                      </span>
+                    </td>
+                    <td class="px-lg py-sm font-body text-body-sm text-text-muted">Group 2 — Excel gate unverified</td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle">
+                    <td class="px-lg py-sm font-label text-label-lg text-on-surface">Dana Whitfield.pdf</td>
+                    <td class="px-md py-sm font-body text-body-md text-text-secondary text-right tabular-nums">1</td>
+                    <td class="px-md py-sm">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-primary-muted text-primary">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">fact_check</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Extracting facts</span>
+                      </span>
+                    </td>
+                    <td class="px-lg py-sm font-body text-body-sm text-text-muted">Verifying job dates and duties</td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle">
+                    <td class="px-lg py-sm font-label text-label-lg text-on-surface">Evan Kowalski.pdf</td>
+                    <td class="px-md py-sm font-body text-body-md text-text-secondary text-right tabular-nums">2</td>
+                    <td class="px-md py-sm">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-primary-muted text-primary">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">article</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Reading</span>
+                      </span>
+                    </td>
+                    <td class="px-lg py-sm font-body text-body-sm text-text-muted">Extracting PDF text layer</td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle">
+                    <td class="px-lg py-sm font-label text-label-lg text-on-surface">Nadia Okafor.pdf</td>
+                    <td class="px-md py-sm font-body text-body-md text-text-secondary text-right tabular-nums">2</td>
+                    <td class="px-md py-sm">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-neutral-container text-on-neutral-container">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">schedule</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Queued</span>
+                      </span>
+                    </td>
+                    <td class="px-lg py-sm font-body text-body-sm text-text-muted">Waiting in batch queue</td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle">
+                    <td class="px-lg py-sm font-label text-label-lg text-on-surface">scan_photo.pdf</td>
+                    <td class="px-md py-sm font-body text-body-md text-text-secondary text-right tabular-nums">1</td>
+                    <td class="px-md py-sm">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-neutral-container text-on-neutral-container">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Could not be assessed</span>
+                      </span>
+                    </td>
+                    <td class="px-lg py-sm font-body text-body-sm text-text-secondary">Image-only PDF (no text layer); OCR not applied</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Highlighted Panel: Could not be assessed (not scored) -->
+          <section class="bg-surface-subtle border border-border rounded p-lg flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[20px] text-on-neutral-container" aria-hidden="true">info</span>
+                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Could not be assessed (not scored)</h3>
+              </div>
+              <a href="../could-not-be-assessed/CouldNotBeAssessed.html" class="font-label text-label-md text-action hover:underline">Open full list</a>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">
+              These files could not be read automatically. They are excluded from ranking and are never given a score of zero.
+            </p>
+            <div class="bg-surface border border-border rounded divide-y divide-border">
+              <div class="px-md py-sm flex flex-wrap items-center justify-between gap-sm">
+                <div class="font-body text-body-md text-on-surface">
+                  <span class="font-medium">scan_photo.pdf</span> — <span class="text-text-secondary">Image-only PDF (no text layer); OCR not applied</span>
+                </div>
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-neutral-container text-on-neutral-container">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">remove_circle_outline</span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md">Not scored — needs manual review</span>
+                </span>
+              </div>
+              <div class="px-md py-sm flex flex-wrap items-center justify-between gap-sm">
+                <div class="font-body text-body-md text-on-surface">
+                  <span class="font-medium">resume_old.pdf</span> — <span class="text-text-secondary">Password-protected PDF</span>
+                </div>
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-neutral-container text-on-neutral-container">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">remove_circle_outline</span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md">Not scored — needs manual review</span>
+                </span>
+              </div>
+              <div class="px-md py-sm flex flex-wrap items-center justify-between gap-sm">
+                <div class="font-body text-body-md text-on-surface">
+                  <span class="font-medium">notes.pdf</span> — <span class="text-text-secondary">Not a PDF</span>
+                </div>
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-neutral-container text-on-neutral-container">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">remove_circle_outline</span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md">Not scored — needs manual review</span>
+                </span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Persistent Footer -->
+      <footer class="bg-surface border-t border-border px-lg py-sm flex items-center justify-between gap-md">
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+          Screening support only. All hiring decisions are made by people.
+        </p>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Batch ID: DEC-2026-19</span>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll('[data-state-btn]');
+      const panels = {
+        processing: document.getElementById('state-processing'),
+        empty: document.getElementById('state-empty'),
+        error: document.getElementById('state-error'),
+      };
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-state-btn');
+          Object.keys(panels).forEach((key) => {
+            if (key === target) {
+              panels[key].removeAttribute('hidden');
+            } else {
+              panels[key].setAttribute('hidden', '');
+            }
+          });
+          buttons.forEach((b) => {
+            if (b === btn) {
+              b.className = 'px-md py-xs rounded-sm bg-primary text-on-primary font-label text-label-md';
+            } else {
+              b.className = 'px-md py-xs rounded-sm text-text-secondary hover:bg-surface-subtle font-label text-label-md';
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

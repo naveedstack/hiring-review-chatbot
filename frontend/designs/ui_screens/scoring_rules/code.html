@@ -1,0 +1,301 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scoring Rules — Resume Review — Excel &amp; Cost Accountant</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E3A8A',
+        'on-primary': '#FFFFFF',
+        'primary-muted': '#DBEAFE',
+        'sidebar-hover': '#1E40AF',
+        'sidebar-text': '#E2E8F0',
+        'action': '#2563EB',
+        'on-action': '#FFFFFF',
+        'action-hover': '#1D4ED8',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-subtle': '#F8FAFC',
+        'surface-muted': '#F1F5F9',
+        'on-surface-muted': '#475569',
+        'border': '#E2E8F0',
+        'quote-border': '#CBD5E1',
+        'text-secondary': '#475569',
+        'text-muted': '#64748B',
+        'text-subtle': '#94A3B8',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#15803D',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#B45309',
+        'neutral-container': '#F1F5F9',
+        'on-neutral-container': '#475569',
+        'mismatch-container': '#FFE4E6',
+        'on-mismatch-container': '#BE123C',
+        'safety-container': '#EDE9FE',
+        'on-safety-container': '#6D28D9',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'md': '6px',
+        'DEFAULT': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'score': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'score-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'disclosure': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'disclosure': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'disclosure': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar Navigation -->
+    <aside class="w-[240px] shrink-0 bg-primary text-on-primary min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="px-lg py-md border-b border-on-primary/15">
+          <div data-design-text-token="label-md" class="font-label text-label-md text-primary-muted uppercase tracking-wider">Metals Distributor</div>
+          <div data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-primary mt-xs">Hiring Review</div>
+        </div>
+        <nav aria-label="Primary navigation" class="p-sm flex flex-col gap-xs">
+          <a href="../upload-processing/UploadAndProcessing.html" class="flex items-center justify-between px-md py-sm rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Upload</span>
+            </span>
+          </a>
+          <a href="../ranking-table/RankingTable.html" class="flex items-center justify-between px-md py-sm rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">leaderboard</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Ranking</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-on-primary/15 text-on-primary tabular-nums">161</span>
+          </a>
+          <a href="../chat/ChatWithCitations.html" class="flex items-center justify-between px-md py-sm rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Chat</span>
+            </span>
+          </a>
+          <a href="../could-not-be-assessed/CouldNotBeAssessed.html" class="flex items-center justify-between px-md py-sm rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-state-change">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Could not be assessed</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-on-primary/15 text-on-primary tabular-nums">1</span>
+          </a>
+          <a href="../scoring-rules/ScoringRules.html" aria-current="page" class="flex items-center justify-between px-md py-sm rounded-md bg-sidebar-hover text-on-primary">
+            <span class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rule</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Scoring rules</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+      <div class="p-md border-t border-on-primary/15">
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-primary-muted">
+          Decision-support tool. Every score links to verbatim resume text.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Top Bar -->
+      <header class="h-14 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-20">
+        <div class="flex items-center gap-md">
+          <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-primary">Resume Review — Excel &amp; Cost Accountant</h1>
+        </div>
+        <div class="flex items-center gap-sm">
+          <div class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-surface-subtle border border-border text-on-surface">
+            <span class="material-symbols-outlined text-[16px] text-text-secondary" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Batch: Dec 19, 2026 — 162 files</span>
+            <span class="material-symbols-outlined text-[16px] text-text-muted" aria-hidden="true">expand_more</span>
+          </div>
+          <div class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-neutral-container text-on-neutral-container">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Evaluation date: December 16, 2026</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-lg max-w-[1000px] w-full mx-auto flex flex-col gap-lg">
+        <div>
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary">Scoring Rules (Reference)</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary mt-xs">
+            Read-only specification of how candidate scores, eligibility gates, and rankings are calculated for this role.
+          </p>
+        </div>
+
+        <!-- Section 1: Scoring Criteria -->
+        <section class="bg-surface border border-border rounded overflow-hidden">
+          <div class="px-lg py-md border-b border-border">
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">1. Criteria &amp; Point Values</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-subtle border-b border-border">
+                <tr>
+                  <th scope="col" class="px-lg py-sm font-label text-label-md text-text-secondary">Criterion</th>
+                  <th scope="col" class="px-md py-sm font-label text-label-md text-text-secondary text-right">Yes (Full)</th>
+                  <th scope="col" class="px-md py-sm font-label text-label-md text-text-secondary text-right">Maybe (Half)</th>
+                  <th scope="col" class="px-md py-sm font-label text-label-md text-text-secondary text-right">No</th>
+                  <th scope="col" class="px-lg py-sm font-label text-label-md text-text-secondary">Notes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border text-body-md">
+                <tr>
+                  <td class="px-lg py-sm font-medium text-on-surface">Customer materials invoicing</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-success-container font-medium">65.00</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-warning-container font-medium">32.50</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-neutral-container">0.00</td>
+                  <td class="px-lg py-sm text-text-secondary">Issuing customer invoices for physical products</td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-sm font-medium text-on-surface">AR follow-through</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-success-container font-medium">10.00</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-warning-container font-medium">5.00</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-neutral-container">0.00</td>
+                  <td class="px-lg py-sm text-text-secondary">Aging tracking, collections, or short-pay resolution</td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-sm font-medium text-on-surface">Payroll</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-success-container font-medium">25.00</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-warning-container font-medium">12.50</td>
+                  <td class="px-md py-sm text-right tabular-nums text-on-neutral-container">0.00</td>
+                  <td class="px-lg py-sm text-text-secondary">Personal processing of payroll (not oversight only)</td>
+                </tr>
+                <tr class="bg-surface-subtle">
+                  <td class="px-lg py-sm font-medium text-text-muted">Vendor AP</td>
+                  <td class="px-md py-sm text-right tabular-nums text-text-muted">0.00</td>
+                  <td class="px-md py-sm text-right tabular-nums text-text-muted">0.00</td>
+                  <td class="px-md py-sm text-right tabular-nums text-text-muted">0.00</td>
+                  <td class="px-lg py-sm text-text-muted">Display only · does not affect total</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="px-lg py-md bg-surface-subtle border-t border-border font-body text-body-md text-on-surface">
+            <strong>Score formulas:</strong> Combined AR score = Materials invoicing + AR follow-through (up to <strong>75.00</strong>). Total = Combined AR score + Payroll (max <strong>100.00</strong>).
+          </div>
+        </section>
+
+        <!-- Section 2: Tenure Rule -->
+        <section class="bg-surface border border-border rounded p-lg flex flex-col gap-sm">
+          <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">2. Tenure Rule</h3>
+          <ul class="list-disc pl-lg flex flex-col gap-xs font-body text-body-md text-text-secondary">
+            <li>Evidence only counts when performed in a single job lasting <strong>at least 12 months</strong>.</li>
+            <li>Separate short jobs are <strong>never added together</strong> to reach 12 months.</li>
+            <li>Jobs ending in <strong>&#34;Present&#34;</strong> are calculated through the evaluation date (<strong>December 16, 2026</strong>).</li>
+            <li>Items listed only in a Skills section (not tied to a qualifying job) or describing oversight only are excluded and shown under &#34;Considered but not counted&#34;.</li>
+          </ul>
+        </section>
+
+        <!-- Section 3: Eligibility Gates -->
+        <section class="bg-surface border border-border rounded p-lg flex flex-col gap-md">
+          <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">3. Eligibility Gates (Accounting Degree &amp; Advanced Excel)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+            <div class="border border-border rounded-md p-md flex flex-col gap-xs">
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-success-container text-on-success-container w-fit">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                <span class="font-label text-label-md">Met</span>
+              </span>
+              <p class="font-body text-body-sm text-text-secondary">
+                Resume explicitly documents an Accounting degree (or Advanced Excel techniques such as PivotTables, VLOOKUP/XLOOKUP, SUMIFS, or macros).
+              </p>
+            </div>
+            <div class="border border-border rounded-md p-md flex flex-col gap-xs">
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-warning-container text-on-warning-container w-fit">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>
+                <span class="font-label text-label-md">Unverified</span>
+              </span>
+              <p class="font-body text-body-sm text-text-secondary">
+                Resume mentions a degree without major or lists &#34;Excel&#34; without specific advanced functions. Prompts human review — never an automatic rejection.
+              </p>
+            </div>
+            <div class="border border-border rounded-md p-md flex flex-col gap-xs">
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-mismatch-container text-on-mismatch-container w-fit">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">cancel</span>
+                <span class="font-label text-label-md">Documented mismatch</span>
+              </span>
+              <p class="font-body text-body-sm text-text-secondary">
+                Resume explicitly states a non-accounting degree (with no accounting degree) or explicitly states basic/no Excel proficiency.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: Ranking Order -->
+        <section class="bg-surface border border-border rounded p-lg flex flex-col gap-sm">
+          <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">4. Ranking Order</h3>
+          <ol class="list-decimal pl-lg flex flex-col gap-xs font-body text-body-md text-text-secondary">
+            <li><strong>Group 1 — Both gates met</strong> is listed first, sorted by Total score descending.</li>
+            <li><strong>Group 2 — All other candidates</strong> follows, sorted by Total score descending.</li>
+            <li>Candidates with identical Total scores within a group share the same rank (e.g., <strong>3=, 3=</strong>) and are listed alphabetically by last name; the next rank skips (e.g., <strong>5</strong>).</li>
+          </ol>
+        </section>
+      </main>
+
+      <!-- Persistent Footer -->
+      <footer class="bg-surface border-t border-border px-lg py-sm flex items-center justify-between gap-md">
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+          Screening support only. All hiring decisions are made by people.
+        </p>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Batch ID: DEC-2026-19</span>
+      </footer>
+    </div>
+  </div>
+
+
+</body></html>
