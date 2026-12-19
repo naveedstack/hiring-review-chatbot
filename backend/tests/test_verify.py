@@ -278,6 +278,19 @@ def test_materials_tag_with_a_physical_product_keeps_yes():
     assert sc.materials_invoicing.rating == "Yes" and v.adjustments == []
 
 
+@pytest.mark.parametrize("excerpt", [
+    # Found on the full run: the top candidate scored 65 on a line like the first one.
+    "Researched and corrected billing errors on customer invoices (shipment dates, shipping addresses and terms).",
+    "Prepared customer invoices for all outbound shipments.",
+    "Invoiced customers once orders had shipped.",
+])
+def test_shipping_words_alone_do_not_name_a_physical_product(excerpt):
+    v, sc = _score_with_duty("customer_invoicing", excerpt, subject="materials")
+    assert v.facts.jobs[0].duties[0].invoice_subject == "unclear"
+    assert sc.materials_invoicing.rating == "Maybe" and sc.materials_invoicing.points == 3250
+    assert any("names no physical product" in a["change"] for a in v.adjustments)
+
+
 def test_oversight_wording_tagged_personal_is_downgraded():
     v, sc = _score_with_duty("customer_invoicing",
                              "Managed the order-to-cash cycle, overseeing final billing of equipment sales.",

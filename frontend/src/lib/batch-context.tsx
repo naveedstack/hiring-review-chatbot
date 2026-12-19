@@ -31,13 +31,15 @@ export function BatchProvider({ children }: { children: ReactNode }) {
   const batches = useMemo(() => (list.data ?? []).map(toBatchSummary), [list.data]);
 
   // Restore the remembered batch once the list is known; fall back to the newest batch.
+  // While the list request is failing (API down) nothing is decided: screens show the error, not
+  // "No batch yet", and the batch is restored when the API answers again.
   useEffect(() => {
-    if (batchId !== undefined || list.loading) return;
+    if (batchId !== undefined || list.loading || list.error !== undefined) return;
     const stored = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
     const known = batches.find((b) => b.id === stored);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore after the list loads
     setBatchId(known ? known.id : (batches[0]?.id ?? null));
-  }, [batchId, batches, list.loading]);
+  }, [batchId, batches, list.loading, list.error]);
 
   const selectBatch = useCallback(
     (id: string) => {

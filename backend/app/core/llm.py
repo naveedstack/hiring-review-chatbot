@@ -2,24 +2,31 @@
 
 Uses each provider's native structured-output mode with the Pydantic schema, temperature 0,
 a shared requests-per-minute limiter, retries with backoff on rate limits / server errors, and one
-re-ask when the output does not validate.
+re-ask when the output does not validate. Gemini requests have a timeout, and connect over IPv4
+when IPv6 to Google is unreachable (docs/ASSUMPTIONS.md T5).
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import re
+import socket
 import threading
 import time
-from typing import Any, Protocol, TypeVar
+from typing import Any, Callable, Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
+
+log = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 
 DEFAULT_MODELS = {"gemini": "gemini-3.5-flash-lite"}  # free tier, fast (docs/ASSUMPTIONS.md L1)
 DEFAULT_RPM = {"gemini": 12, "openai": 60}
 MAX_ATTEMPTS = 6
+REQUEST_TIMEOUT_S = 60  # per Gemini request; a timed-out call is retried like a 5xx (T3, T5)
+GEMINI_HOST = "generativelanguage.googleapis.com"
 
 
 class LLMError(Exception):
@@ -72,7 +79,33 @@ def is_transient_network_error(exc: Exception) -> bool:
     "Server disconnected without sending a response")."""
     if isinstance(exc, (ConnectionError, TimeoutError)):
         return True
-    return any(cls.__module__.split(".")[0] in ("httpx", "httpcore") for cls in type(exc).__mro__)
+    # httpx2 / httpcore2 are the drop-in forks the Gemini SDK uses when they are installed.
+    return any(cls.__module__.split(".")[0] in ("httpx", "httpcore", "httpx2", "httpcore2")
+               for cls in type(exc).__mro__)
+
+
+def ipv6_unreachable(host: str, port: int = 443, timeout: float = 3.0,
+                     resolve: Callable[..., Any] = socket.getaddrinfo,
+                     connect: Callable[..., Any] = socket.create_connection) -> bool:
+    """True when `host` has IPv6 and IPv4 addresses but a TCP connect over IPv6 fails.
+
+    Some networks advertise IPv6 and then drop it. Python tries every IPv6 address before any IPv4
+    one, each for the full timeout, so one request can take minutes (docs/ASSUMPTIONS.md T5).
+    When in doubt this returns False and the default behaviour is kept.
+    """
+    try:
+        infos = resolve(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        return False
+    v6 = [info[4] for info in infos if info[0] == socket.AF_INET6]
+    v4 = [info[4] for info in infos if info[0] == socket.AF_INET]
+    if not v6 or not v4:
+        return False
+    try:
+        connect(v6[0][:2], timeout=timeout).close()
+    except OSError:
+        return True
+    return False
 
 
 class _BaseClient:
@@ -101,7 +134,10 @@ class _BaseClient:
                     raise QuotaExhausted(f"{self.provider} daily quota exhausted: {str(exc)[:300]}") from exc
                 if kind == "fatal" or attempt == MAX_ATTEMPTS:
                     raise LLMError(f"{self.provider} call failed: {type(exc).__name__}: {str(exc)[:300]}") from exc
-                time.sleep(min(90.0, _suggested_delay(str(exc)) or delay))
+                wait = min(90.0, _suggested_delay(str(exc)) or delay)
+                log.warning("%s call failed (attempt %d of %d), retrying in %.0f s: %s: %s",
+                            self.provider, attempt, MAX_ATTEMPTS, wait, type(exc).__name__, str(exc)[:200])
+                time.sleep(wait)
                 delay = min(60.0, delay * 2)
         raise LLMError("unreachable")  # pragma: no cover
 
@@ -126,9 +162,16 @@ class GeminiClient(_BaseClient):
 
     def __init__(self, api_key: str, model: str, rpm: int):
         from google import genai  # imported here so the module loads without the SDK in tests
+        from google.genai import types
 
         super().__init__(model, rpm)
-        self._client = genai.Client(api_key=api_key)
+        options: dict[str, Any] = {"timeout": REQUEST_TIMEOUT_S * 1000}  # the SDK takes milliseconds
+        if ipv6_unreachable(GEMINI_HOST):
+            import httpx  # already installed with the SDK; binding to an IPv4 address skips IPv6
+
+            options["client_args"] = {"transport": httpx.HTTPTransport(local_address="0.0.0.0")}
+            log.warning("IPv6 to %s is unreachable; Gemini requests will use IPv4 only", GEMINI_HOST)
+        self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(**options))
 
     def _call(self, system: str, user: str, schema: type[BaseModel]) -> str:
         from google.genai import types

@@ -1,6 +1,7 @@
 """AI client wrapper and end-to-end pipeline with a fake AI client — no network, synthetic PDFs."""
 
 import json
+import socket
 import time
 
 import pymupdf
@@ -156,6 +157,49 @@ def test_make_client_requires_keys():
         llm.make_client("openai", "", openai_api_key="sk-test")
     with pytest.raises(llm.LLMError):
         llm.make_client("other", "x")
+
+
+def _addresses(*families):
+    return [(family, socket.SOCK_STREAM, 6, "", ("addr", 443)) for family in families]
+
+
+def test_ipv6_unreachable_only_when_ipv6_fails_and_ipv4_exists():
+    both = lambda *a, **k: _addresses(socket.AF_INET6, socket.AF_INET)  # noqa: E731
+
+    class Conn:
+        def close(self):
+            pass
+
+    def refuse(address, timeout):
+        raise TimeoutError("timed out")
+
+    assert llm.ipv6_unreachable("h", resolve=both, connect=refuse) is True
+    assert llm.ipv6_unreachable("h", resolve=both, connect=lambda address, timeout: Conn()) is False
+    # Nothing to fall back to, or nothing to probe: keep the default behaviour.
+    assert llm.ipv6_unreachable("h", resolve=lambda *a, **k: _addresses(socket.AF_INET6), connect=refuse) is False
+    assert llm.ipv6_unreachable("h", resolve=lambda *a, **k: _addresses(socket.AF_INET), connect=refuse) is False
+
+    def no_dns(*a, **k):
+        raise socket.gaierror("no DNS")
+
+    assert llm.ipv6_unreachable("h", resolve=no_dns, connect=refuse) is False
+
+
+def test_httpx2_errors_count_as_transient_network_errors():
+    # The Gemini SDK uses httpx2 / httpcore2 when installed; their errors must be retried too (T3).
+    for package in ("httpx", "httpcore", "httpx2", "httpcore2"):
+        error = type("RemoteProtocolError", (Exception,), {"__module__": f"{package}._exceptions"})
+        assert llm.is_transient_network_error(error("Server disconnected"))
+    assert not llm.is_transient_network_error(ValueError("bad output"))
+
+
+def test_each_retry_is_logged(monkeypatch, caplog):
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: None)
+    client = FakeClient([TimeoutError("slow"), good_output()])
+    with caplog.at_level("WARNING", logger="app.core.llm"):
+        client.generate("sys", "user", ResumeExtraction)
+    assert [r.levelname for r in caplog.records] == ["WARNING"]
+    assert "attempt 1 of 6" in caplog.text and "TimeoutError" in caplog.text
 
 
 # --- pipeline ---------------------------------------------------------------------------------

@@ -21,6 +21,10 @@ export function ChatScopeBar({
   candidateId: string;
   onCandidateChange: (id: string) => void;
 }) {
+  const groups = [
+    { label: "Assessed candidates", options: candidates.filter((c) => c.assessed) },
+    { label: "Could not be assessed", options: candidates.filter((c) => !c.assessed) },
+  ];
   return (
     <div className="bg-surface border border-border rounded p-md flex flex-wrap items-center justify-between gap-md">
       <SegmentedControl ariaLabel="Chat scope" surface="subtle" options={scopeOptions} value={scope} onChange={onScopeChange} />
@@ -36,11 +40,18 @@ export function ChatScopeBar({
             className="rounded-md border border-border bg-surface px-md py-xs font-body text-body-md text-on-surface max-w-[22rem]"
           >
             {candidateId === "" && <option value="">Choose a candidate…</option>}
-            {candidates.map((candidate) => (
-              <option key={candidate.id} value={candidate.id}>
-                {candidate.name} ({candidate.detail})
-              </option>
-            ))}
+            {groups.map(
+              (group) =>
+                group.options.length > 0 && (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.options.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {candidate.name} ({candidate.detail})
+                      </option>
+                    ))}
+                  </optgroup>
+                ),
+            )}
           </select>
         </div>
       )}

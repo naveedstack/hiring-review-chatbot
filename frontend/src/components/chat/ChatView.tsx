@@ -18,7 +18,7 @@ const suggestions: Record<ChatScope, string[]> = {
   batch: [
     "Who has at least 12 months issuing customer invoices for physical products?",
     "Who has used SAP?",
-    "Which candidates have run payroll?",
+    "Who meets both gates?",
   ],
   single: [
     "What did this candidate do in their current or most recent job, and when?",
@@ -48,19 +48,24 @@ export function ChatView() {
     setAskError(null);
   }
 
-  // Candidate list for the picker: every file with a name, ranked ones first.
+  // Candidate list for the picker: ranked candidates first, then files that could not be assessed
+  // (asking about one of those answers with the reason it could not be read, never a score).
   const status = usePolling(batchId ?? null, () => api.status(batchId!), {
     intervalMs: 5000,
     keepPolling: (s) => !s.complete,
   });
   const ranking = usePolling(batchId && status.data?.complete ? `${batchId}:ranking` : null, () => api.ranking(batchId!));
   const candidates = useMemo<CandidateOption[]>(() => {
-    if (ranking.data) {
-      return ranking.data.rows.map((r) => ({ id: String(r.candidate_id), name: r.name, detail: `Rank ${r.rank}` }));
-    }
-    return (status.data?.files ?? [])
-      .filter((f) => f.status === "assessed" && f.candidate_name)
-      .map((f) => ({ id: String(f.candidate_id), name: f.candidate_name!, detail: f.file_name }));
+    const files = status.data?.files ?? [];
+    const assessed = ranking.data
+      ? ranking.data.rows.map((r) => ({ id: String(r.candidate_id), name: r.name, detail: `Rank ${r.rank}`, assessed: true }))
+      : files
+          .filter((f) => f.status === "assessed" && f.candidate_name)
+          .map((f) => ({ id: String(f.candidate_id), name: f.candidate_name!, detail: f.file_name, assessed: true }));
+    const notAssessed = files
+      .filter((f) => f.status === "not_assessed")
+      .map((f) => ({ id: String(f.candidate_id), name: f.file_name, detail: "could not be assessed", assessed: false }));
+    return [...assessed, ...notAssessed];
   }, [ranking.data, status.data]);
   const names = useMemo(() => new Map(candidates.map((c) => [c.id, c.name])), [candidates]);
 

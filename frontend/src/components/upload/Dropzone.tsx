@@ -43,7 +43,7 @@ export function Dropzone({ onFiles, disabled = false }: DropzoneProps) {
   return (
     <section
       aria-label="Resume PDF upload dropzone"
-      aria-disabled={disabled}
+      aria-busy={disabled}
       onDragOver={(event) => {
         event.preventDefault();
         if (!disabled) setDragging(true);

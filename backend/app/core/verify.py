@@ -387,10 +387,12 @@ def _mostly_undecodable(value: str) -> bool:
 # Scoring Rules §1: "The resume must describe invoicing for physical products or materials" and
 # "a mixed invoice qualifies if it explicitly includes materials". A materials tag whose own excerpt
 # names no physical product is downgraded to "unclear" (→ Maybe with the missing fact), never dropped.
+# "Shipment", "shipped" and "shipping" are not in the list: they say that something was moved, not
+# what was invoiced, and a carrier bills for the shipping itself (docs/ASSUMPTIONS.md V7b).
 _PHYSICAL_RE = re.compile(
     r"\b((?<!billing )(?<!marketing )(?<!training )(?<!reference )(?<!promotional )(?<!presentation )"
     r"(?<!support )(?<!audit )(?<!meeting )materials?|products?|goods|equipment|parts|spare part|inventor(?:y|ies)|merchandise|supplies|"
-    r"shipments?|shipped|shipping|freights?|bills? of lading|hardware|machinery|machines?|components?|steel|metals?|alumin(?:um|ium)|"
+    r"freights?|bills? of lading|hardware|machinery|machines?|components?|steel|metals?|alumin(?:um|ium)|"
     r"copper|brass|pipes?|tubing|lumber|timber|coils?|wire|cables?|concrete|cement|chemicals?|fuel|lubricants?|"
     r"vehicles?|devices?|tools?|fixtures?|panels?|modules|furniture|apparel|commodit(?:y|ies)|sku|"
     r"bill of materials|raw materials?|crude|oil|petroleum|condensate|ngl'?s?|natural gas|gas|propane|diesel|"

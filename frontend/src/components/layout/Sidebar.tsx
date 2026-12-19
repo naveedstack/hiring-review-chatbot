@@ -27,7 +27,8 @@ function NavLinks({ pathname }: { pathname: string | null }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center justify-between px-md py-sm rounded-md",
+              // The default blue focus ring is hard to see on the navy sidebar.
+              "flex items-center justify-between px-md py-sm rounded-md focus-visible:outline-on-primary",
               active
                 ? "bg-sidebar-hover text-on-primary"
                 : "text-sidebar-text hover:bg-sidebar-hover hover:text-on-primary transition-colors duration-120 ease-out",

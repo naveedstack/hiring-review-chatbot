@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { CriteriaTable } from "@/components/scoring-rules/CriteriaTable";
+import { EvaluationDate } from "@/components/scoring-rules/EvaluationDate";
 import { GateDefinitions } from "@/components/scoring-rules/GateDefinitions";
 import { RuleSection } from "@/components/scoring-rules/RuleSection";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { batchSummary } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Scoring Rules" };
 
@@ -28,7 +28,7 @@ export default function ScoringRulesPage() {
           </li>
           <li>
             Jobs ending in <strong>&quot;Present&quot;</strong> are calculated through the evaluation date (
-            <strong>{batchSummary.evaluationDate}</strong>).
+            <EvaluationDate />).
           </li>
           <li>
             Items listed only in a Skills section (not tied to a qualifying job) are excluded and shown under

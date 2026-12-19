@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ErrorState, LoadingState } from "@/components/ui/States";
@@ -86,6 +86,8 @@ function ClaimGroup({
   showName: boolean;
   collapsed: boolean;
 }) {
+  // A collapsed group can hold one claim per resume; its items are rendered only once it is opened.
+  const [open, setOpen] = useState(false);
   if (claims.length === 0) return null;
   const heading = groupHeading[label];
   const list = (
@@ -102,11 +104,11 @@ function ClaimGroup({
   );
   if (collapsed) {
     return (
-      <details className="flex flex-col gap-sm">
+      <details className="flex flex-col gap-sm" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
         <summary className={`cursor-pointer select-none font-headline text-headline-sm ${heading.className}`}>
           {heading.title} ({claims.length})
         </summary>
-        <div className="mt-sm">{list}</div>
+        {open && <div className="mt-sm">{list}</div>}
       </details>
     );
   }

@@ -10,7 +10,9 @@ every quote against the resume, then computes every rating, point, gate, total a
 
 ## Run it
 
-Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/) (or pip), and a Gemini or OpenAI API key.
+Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/) (or pip), Node.js 20.9 or later with
+npm, and a Gemini or OpenAI API key. The app is two processes: the API on port 8000 and the web app
+on port 3000.
 
 ```bash
 # 1. Install (from the repo root)
@@ -25,11 +27,34 @@ cp .env.example .env        # then set GEMINI_API_KEY (or OPENAI_API_KEY with LL
 cd backend
 ../.venv/bin/uvicorn app.main:app --reload     # http://127.0.0.1:8000/docs
 
-# 4. Tests (no network, no API key needed)
+# 4. Start the web app (second terminal, from frontend/)
+cd frontend
+npm ci
+npm run dev                                     # http://localhost:3000
+
+# 5. Backend tests (from backend/; no network, no API key needed)
 ../.venv/bin/python -m pytest
 ```
 
-### Environment variables (`.env` in the repo root)
+Open http://localhost:3000 and upload PDFs on the Upload screen. For a quick first run, use the 12
+synthetic trap PDFs in `backend/tests/fixtures/pdfs/`: 7 are assessed and 5 are listed as could not
+be assessed. The sample resumes are not in the repository. Put them in `docs/Sample Resumes/`
+(git-ignored) or upload them from wherever they are.
+
+### Screens
+
+| Screen | What it shows |
+|---|---|
+| Upload | Drop or browse for PDFs, live progress for each file, and the files that could not be assessed |
+| Ranking | Candidates in rank order under their group, every score column, both gates, needs-review reasons, and filters that only hide rows |
+| Candidate | Each criterion's rating, points and missing fact, with the quote, file, section and page behind it; work history; gates; unusual text |
+| Could not be assessed | Each unreadable file with its reason. These files are never scored. |
+| Chat | Questions about one candidate or the whole batch. Each claim is labelled and cited. |
+| Scoring rules | The rules the scores follow, for reference |
+
+### Environment variables
+
+Backend, in `.env` in the repo root:
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -38,13 +63,34 @@ cd backend
 | `GEMINI_API_KEY` / `OPENAI_API_KEY` | (none) | Key for the chosen provider |
 | `DATABASE_URL` | SQLite file `backend/data/app.db` | Set a Postgres URL only when deploying |
 | `MAX_CONCURRENCY` | `4` | Files processed in parallel (the AI rate limit still applies) |
-| `CORS_ORIGINS` | `http://localhost:3000` | Frontend origin(s), comma-separated |
+| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Frontend origin(s), comma-separated |
 | `MAX_UPLOAD_MB` / `MAX_FILES` | `10` / `500` | Per-file size and per-upload count limits |
 | `PROMPT_VERSION` | `v1` | Part of the extraction cache key. Change it after editing prompts. |
 
 The free Gemini tier is paced at 12 requests a minute. A first run over the 162 sample resumes
 takes about 14 minutes. Results are cached by file hash, model and prompt version, so later runs
-re-score in seconds with no AI calls.
+re-score in seconds with no AI calls. Each AI request times out after 60 seconds and is retried,
+with every retry written to the backend log. If IPv6 to Google is unreachable, the Gemini client
+uses IPv4 only.
+
+Frontend, in `frontend/.env.local` (optional; copy `frontend/.env.local.example`):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8000` | Where the browser finds the API. If the web app runs on another origin, add that origin to `CORS_ORIGINS`. |
+
+The web app has no API key and no server-side data access: the browser calls the API directly.
+
+### Frontend checks (from `frontend/`)
+
+```bash
+npx tsc --noEmit     # types
+npm run lint         # ESLint
+npm run build        # production build; serve it with: npm run start
+```
+
+There are no frontend unit tests. The screens were checked in the browser against the full sample
+run; the results are in [frontend/FRONTEND_PLAN.md](frontend/FRONTEND_PLAN.md) under "F7 results".
 
 ## API
 
@@ -76,8 +122,13 @@ backend/app/core/      pure logic: ingest, normalize, sections, dates, rules, sc
 backend/app/db/        SQLModel tables and all database access (SQLite now, Postgres later)
 backend/app/services/  pipeline, background runner, Q&A orchestration, API read models
 backend/app/api/       thin FastAPI routes
-backend/tests/         430 tests: scoring, dates, ranking, verification, API, Q&A, injection traps
-docs/                  PRD, assumptions (every interpretation of the rules), backend plan
+backend/tests/         437 tests: scoring, dates, ranking, verification, API, Q&A, injection traps
+frontend/src/app/      Next.js routes: upload, ranking, candidates/[id], could-not-be-assessed, chat,
+                       scoring-rules
+frontend/src/components/   one folder per screen, plus layout (shell) and ui (shared pieces)
+frontend/src/lib/      API client, API-to-screen adapters, current-batch context, polling hook
+docs/                  PRD, assumptions (every interpretation of the rules)
+backend/BACKEND_PLAN.md, frontend/FRONTEND_PLAN.md   build plans with the result of each phase
 ```
 
 See [NOTES.md](NOTES.md) for bias and accuracy handling and next steps, and

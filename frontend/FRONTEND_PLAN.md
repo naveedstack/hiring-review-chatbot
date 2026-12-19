@@ -1,10 +1,10 @@
 # Frontend plan: connect the existing screens to the API
 
-The screens already exist in `frontend/` (Next.js 16.5, React 19.3, Tailwind 4), built from the
-Google Stitch designs in `frontend/designs/ui_screens/` on placeholder data (`src/lib/mock-data.ts`).
-They type-check and lint clean. Each screen's view component takes its data as props, and only page
-and layout files import the placeholder data. The work is therefore a data layer, real
-upload/progress/chat behaviour, and loading, empty and error states. It is not a redesign.
+The screens in `frontend/` (Next.js 16.5, React 19.3, Tailwind 4) were first built from the
+Google Stitch designs in `frontend/designs/ui_screens/` on placeholder data (`src/lib/mock-data.ts`,
+now removed). The work in this plan is a data layer, real upload/progress/chat behaviour, and
+loading, empty and error states. It is not a redesign. See "Status on 2026-12-19" below for what
+is built and what remains.
 
 **Rule carried over from the backend:** the browser only displays. It never computes a rating,
 point, gate, total or rank, and never re-rounds a number. The API sends totals as strings
@@ -12,19 +12,49 @@ point, gate, total or rank, and never re-rounds a number. The API sends totals a
 
 ## Phases
 
+**Status key:** ✅ done · 🔄 partly done · ⏳ not started
+
 | # | Phase | Status | Depends on |
 |---|---|---|---|
-| F0 | Foundations: API client, mapping layer, current batch, polling, app shell | ⏳ | backend Phase 5 |
-| F1 | Upload & processing | ⏳ | F0 |
-| F2 | Ranking table | ⏳ | F0 |
-| F3 | Candidate detail | ⏳ | F0 |
-| F4 | Could not be assessed | ⏳ | F0 |
-| F5 | Chat with citations | ⏳ | F0, backend Phase 6 |
-| F6 | Scoring rules page, unbuilt features, polish | ⏳ | F1–F5 |
-| F7 | End-to-end check and screen-recording run | ⏳ | F6 |
-| F8 | Docs | ⏳ | F7 |
+| F0 | Foundations: API client, mapping layer, current batch, polling, app shell | ✅ | backend Phase 5 |
+| F1 | Upload & processing | ✅ | F0 |
+| F2 | Ranking table | ✅ | F0 |
+| F3 | Candidate detail | ✅ | F0 |
+| F4 | Could not be assessed | ✅ | F0 |
+| F5 | Chat with citations | ✅ | F0, backend Phase 6 |
+| F6 | Scoring rules page, unbuilt features, polish | ✅ | F1–F5 |
+| F7 | End-to-end check and screen-recording run | ✅ | F6 |
+| F8 | Docs | ✅ | F7 |
 
 Optional features (corrections, Excel export, duplicate detection) come after F8 (backend Phase 10).
+
+## Status on 2026-12-19
+
+Checked by reading the code and by running the app (backend plus `next dev`) on the 12 synthetic
+trap PDFs in `backend/tests/fixtures/pdfs/`, and then on the 162 sample resumes in F7 (see "F7 results").
+
+| Phase | Built | Remaining |
+|---|---|---|
+| F0 | `api.ts`, `adapters.ts`, `batch-context.tsx`, `use-polling.ts` (pauses while the tab is hidden), the shell (batch menu, evaluation date, sidebar counts, batch id in the footer), the shared loading, empty and error states, the backend read-model additions with their tests, and `frontend/.env.local.example` (with an exception in `frontend/.gitignore` so it can be committed). | Nothing. |
+| F1 | Upload with a progress bar, status polling, counters, files table with status, reason and the unusual-text badge, the could-not-be-assessed panel, and the retry button. Uploading 3 files in the browser gave 2 assessed and 1 listed with its reason. | Nothing to build. Not exercised: the retry button (needs an AI failure) and the 413 and 503 error messages. |
+| F2 | Rows in backend order under group headings, every required column, the header line with counts, filters that only hide rows, the needs-review flag with its reasons, and the still-processing note. | Nothing to build. Checked with a synthetic 161-row batch (see F6) and with the real resumes (F7). |
+| F3 | Criterion cards (rating, points, missing fact, explanation, quote with file, section and page, job and tenure), considered-but-not-counted items, work history, gate cards, unusual-text panel, quote-check summary, the not-assessed view, and the link to chat. | Nothing to build. |
+| F4 | File name as uploaded, reason, upload time, and the retry button for AI failures only. | Nothing to build. Retry not exercised. |
+| F5 | Scope bar with candidate picker, ask and poll with progress, claims grouped by label with citations and excerpts, removed-claims note, could-not-be-assessed list, clarify buttons, refusal text, the batch-still-processing notice, history, and suggested questions. A batch question and a single-candidate question both returned cited answers in the browser. | Nothing to build. The picker now also lists files that couldn't be assessed (asking about one returns its reason, labelled Not found in reviewed documents, never a score), and the suggested batch questions include "Who meets both gates?". The long batch search with progress was exercised in F7. Not exercised: clarify and refusal. |
+| F6 | Scoring rules page with the evaluation date from the API, no Export or Corrections buttons anywhere, and `mock-data.ts` removed with no imports left. Accessibility: one keyboard-focus ring for every link, button, disclosure and select (light on the navy sidebar), the ranking table is a focusable region so it scrolls sideways from the keyboard, needs-review reasons are also given as screen-reader text, and the `Dropzone` lint warning is fixed. Long lists: a collapsed claim group renders its items only once opened. Measured on a synthetic batch of 161 rows (renamed copies of the trap PDFs): the ranking filters in about 55 ms, and a 161-item group opens in about 75 to 110 ms with 0 items in the page while closed. | Nothing. The drag-and-drop area itself is mouse-only by design; the two Browse buttons are the keyboard route. |
+| F7 | `npx tsc --noEmit`, `npm run lint` (no warnings) and `npm run build` pass. The full run on the 162 sample resumes is done, re-scored with the tightened materials check (V7b), and the two chat checks that the quota had blocked were repeated; see "F7 results" below. | Nothing. The screen recording itself is still to be made. |
+| F8 | Root `README.md`: Node requirement, starting the web app next to the API, the six screens, `NEXT_PUBLIC_API_URL`, the frontend checks and the frontend folders. `frontend/README.md`: the create-next-app boilerplate replaced with a short page that points to the root README. `NOTES.md`: the scoring error found in F7 and its fix (V7b), the variation between two fresh AI runs, how AI failures show up, and three more next steps. | Nothing. |
+
+### F7 results (run of 2026-12-19, 162 sample resumes, Gemini free tier, no cache)
+
+| Step | Result |
+|---|---|
+| 1. Upload all 162 | **Pass.** 161 assessed and 1 listed (`Alelhi Peña.pdf`, image-only) in 995 s. Gemini returned 38 "503 high demand" errors; all were retried and no file failed. Upload, ranking and chat all showed live progress. The files were sent through the API, because the browser automation tool has a 10 MB limit (the folder is 27 MB); the same upload was done in the browser with 3 files in F1. |
+| 2. Ranking | **Pass for the rules, differs from the recorded run.** The ranking screen matches the API row for row (161 rows: rank, name, total). Code checks on every row pass: points match ratings, combined AR and totals add up, two decimals, vendor AP has 0 points, both-gates rows first, total descending, shared ranks that skip (… 6, 6, 8 …). `backend/data/ranking_latest.txt` is not in the repo, so no row-for-row comparison with the earlier run was possible. The totals differ slightly from those in `BACKEND_PLAN.md` Phase 8 (Group 1: 19, was 18; invoicing Maybe 38, was 40; AR Yes 47, was 46; payroll Yes 43 / Maybe 9, was 44 / 12; degree Met 62, was 61), and the top of the ranking changed: one candidate now scores 100.00 at rank 1, and Joshua Waddy moved from tied first to Group 2. The cause is that a fresh AI extraction tags some lines differently from the earlier cached one. **After the re-score (see step 3):** the same checks pass on the new batch, invoicing is Yes 2 / Maybe 39 / No 120, and two candidates tie at rank 1 on 67.50. |
+| 3. Three candidates against their PDFs | **Quotes pass; one score looks wrong.** For the rank-1 candidate, the top Group 2 candidate and a needs-review candidate, all 130 quotes and literals (names, employers, titles, dates) were found in text extracted from the PDFs independently of the app. Hand-check of the rank-1 candidate (100.00; name left out of this file on purpose): the 65 invoicing points rest on "Researched billing issues and corrected billing errors ( PO’s shipment, billing & shipping addresses, and terms)" at a freight company. That line does not describe preparing or issuing customer invoices for physical products (Rules §1), so by the Rules it is Maybe at most (total 67.50) and arguably No (35.00). The AI tagged it as materials invoicing, and the materials check (ASSUMPTIONS V7) let it through because its product word list accepts "shipment" and "shipping". The gates are also generous: the degree line says "Degree: Accounting & Business Management" without the word bachelor's, and the Excel gate is met by "Record production commissions in Excel Spreadsheets". **Fixed in code (ASSUMPTIONS V7b): shipping words alone no longer count as a product. Re-scored the same day by uploading the 162 files again (13 s, from the cache, no AI calls). Compared row by row with the first run, exactly one candidate changed: invoicing Yes to Maybe, total 100.00 to 67.50, still rank 1 but now tied. No other rating, gate or total moved. The candidate page shows the adjustment "excerpt names no physical product or material".** |
+| 4. Chat | **Pass, after a repeat.** First attempt: The invoicing question answered in seconds with the header "Reviewed 162 resumes: 161 assessed, 1 could not be assessed", 3 Documented, 43 Uncertain and 115 Not found, each Documented claim with file, section, page and quote. The SAP search showed progress ("Checking resumes — 5 of 51") and finished in 222 s with 28 Documented (every quote contains "SAP"), but Gemini's free daily quota ran out partway: 22 resumes are marked Uncertain with "the AI check failed (AI daily quota reached)". Those Uncertain claims carry no section. The single-candidate question then failed with "The AI provider's daily quota is used up. Try again later.", shown clearly in the chat. **Repeat on the re-scored batch, in the browser, with a new API key:** the single-candidate question ("What did this candidate do in their current or most recent job, and when?") returned 12 Documented claims in about 20 s, each with file, section and page. The SAP search finished in 101 s with 50 Documented, 1 Uncertain and 110 Not found. Every Documented claim has an excerpt containing "SAP", a section and a page. The one Uncertain claim is the quote check working: the AI's supporting text was not found word for word in the resume, so the claim was downgraded and carries no citation. One Gemini 503 was retried. |
+| 5. Trap files | **Pass** (done earlier): unusual text shown, all scores equal, unreadable files listed. |
+| 6. Backend stopped | **Failed, then fixed.** Every screen said "No batch yet — Upload resumes" instead of reporting the API. `batch-context.tsx` treated a failed batch-list request as an empty list. Now every data screen shows "Cannot reach the API at …" with a Try again button, and the page recovers on its own, with the same batch selected, when the backend returns. |
 
 ## Decisions (proposed, need approval)
 

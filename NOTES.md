@@ -27,6 +27,14 @@ kept a candidate out of Group 1, and two had given 100.00 to candidates who shou
 67.50. Each fix has a test and an entry in `docs/ASSUMPTIONS.md`. Every rating it changed across
 all 161 resumes was then read by hand.
 
+**The end-to-end run through the web app found a sixth.** I uploaded all 162 sample resumes and
+read the top-ranked candidates against their PDFs. All 130 quotes and literals on three candidate
+pages were in the PDF text. But the rank-1 candidate had 100.00 because a line about correcting
+billing errors ("shipment", "shipping addresses") counted as invoicing for physical products. The
+product word list accepted shipping words, which say that something was moved, not what was
+invoiced. They no longer count alone (ASSUMPTIONS V7b). After a re-score, exactly one candidate
+changed, from 100.00 to 67.50, and no other rating, gate or total moved.
+
 **Nothing unreadable gets a score.** Empty, corrupt, password-protected, image-only and non-PDF
 files, and files over the size limit, are listed with a reason and never ranked. An AI failure is
 listed too, and can be retried.
@@ -34,7 +42,8 @@ listed too, and can be retried.
 **Q&A cites everything.** Each claim carries the file name as uploaded, the section, and where
 useful a short excerpt, with a label: Documented, Uncertain, or Not found in reviewed documents.
 
-A Documented claim whose quote isn't in the resume is removed, and the count is shown. Batch
+A Documented claim whose quote isn't in the resume is removed, and the count is shown. In a batch
+search it is downgraded to Uncertain instead, with the reason. Batch
 questions answerable from stored facts use the AI only to turn the question into a filter, and
 code runs that filter over every resume. Other batch questions search every resume, then check
 each match in an isolated per-resume call. Both start with "Reviewed N resumes: A assessed, U could
@@ -44,6 +53,18 @@ not be assessed".
 work was hands-on are still the AI's reading of the wording. The checks catch clear mistakes and
 push doubtful cases to Maybe or "needs review", but they can't replace a human reading the
 borderline ones. The evidence view exists for that.
+
+**Two fresh AI runs do not give exactly the same ranking.** Between two full runs with no cache,
+Group 1 had 18 and then 19 candidates, a few ratings moved between Maybe and No, and one candidate
+moved from tied first to Group 2. Results are cached by file, model and prompt version, so once a
+file is extracted it always scores the same. I have not measured this variation beyond comparing
+those two runs.
+
+**AI failures are visible and never become a rating.** Each AI request has a 60-second timeout and
+is retried, and every retry is logged. When the daily quota ran out partway through a batch
+search, the resumes that could not be checked were labelled Uncertain with "the AI check failed",
+not Documented or Not found. A file whose extraction fails is listed with the reason and can be
+retried. If the API is down, every screen says so instead of showing an empty batch.
 
 ## Bias
 
@@ -77,6 +98,9 @@ borderline ones. The evidence view exists for that.
    (name plus contact details).
 4. **OCR** for image-only PDFs, so they can be assessed instead of only listed.
 5. A small **labelled evaluation set** (rating per criterion per resume) to measure extraction
-   accuracy over prompt changes, instead of spot checks.
+   accuracy over prompt changes and the variation between runs, instead of spot checks.
 6. A **deployed** version: Postgres via `DATABASE_URL`, OpenAI via `LLM_PROVIDER`, background jobs in
-   a proper queue.
+   a proper queue. Everything so far ran on Gemini; the OpenAI path has not been run live.
+7. **Review the rest of the product word list.** "Freight" and "bill of lading" still count as
+   naming a physical product and have the same weakness as the shipping words.
+8. **Frontend tests.** The screens were checked by hand in the browser; there are no automated ones.

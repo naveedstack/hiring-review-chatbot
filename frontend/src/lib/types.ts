@@ -216,6 +216,8 @@ export interface ChatHistoryItem {
 
 export interface CandidateOption {
   id: string;
+  /** Candidate name as written, or the file name when the file could not be assessed. */
   name: string;
   detail: string;
+  assessed: boolean;
 }

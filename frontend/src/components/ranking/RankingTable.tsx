@@ -64,6 +64,8 @@ function CandidateRow({ row }: { row: RankingRow }) {
         <td className={cn(cell, "text-center")}>
           <StatusBadge tone="warning" icon="flag" iconSize={14} labelSize="sm" title={row.reviewReasons.join("; ")}>
             Review
+            {/* The title shows on hover only; screen readers get the reasons as text. */}
+            <span className="sr-only">: {row.reviewReasons.join("; ")}</span>
           </StatusBadge>
         </td>
       ) : (
@@ -76,7 +78,8 @@ function CandidateRow({ row }: { row: RankingRow }) {
 export function RankingTable({ rows }: { rows: RankingRow[] }) {
   return (
     <section className="bg-surface border border-border rounded overflow-hidden">
-      <div className="overflow-x-auto max-h-[680px]">
+      {/* Focusable so the table can be scrolled sideways with the arrow keys. */}
+      <div role="region" aria-label="Candidate ranking table" tabIndex={0} className="overflow-x-auto max-h-[680px]">
         <table className="w-full text-left border-collapse">
           <thead className="bg-surface-subtle border-b border-border sticky top-0 z-10">
             <tr>
