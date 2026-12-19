@@ -23,7 +23,7 @@ export function ChatInput({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-surface border border-border rounded p-md flex flex-col gap-xs">
+    <form onSubmit={handleSubmit} className="shrink-0 bg-surface border border-border rounded p-md flex flex-col gap-xs">
       <div className="flex items-center gap-sm">
         <input
           type="text"

@@ -57,7 +57,7 @@ function ActiveNavLinks() {
 
 export function Sidebar() {
   return (
-    <aside className="w-[240px] shrink-0 bg-primary text-on-primary min-h-screen flex flex-col justify-between">
+    <aside className="w-[240px] shrink-0 bg-primary text-on-primary h-full overflow-y-auto flex flex-col justify-between">
       <div>
         <div className="px-lg py-md border-b border-on-primary/15">
           <div className="font-label text-label-md text-primary-muted uppercase tracking-wider">Metals Distributor</div>

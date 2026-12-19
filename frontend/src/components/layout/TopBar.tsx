@@ -7,7 +7,7 @@ export function TopBar() {
   const { batches, batchId, summary, selectBatch } = useBatch();
 
   return (
-    <header className="h-14 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-20">
+    <header className="h-14 bg-surface border-b border-border px-lg flex items-center justify-between gap-md shrink-0 z-20">
       <div className="flex items-center gap-md">
         <h1 className="font-headline text-headline-sm text-primary">Resume Review — Excel &amp; Cost Accountant</h1>
       </div>

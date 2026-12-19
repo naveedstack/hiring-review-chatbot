@@ -38,7 +38,7 @@ export function ChatView() {
   const [thread, setThread] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // A new batch starts a new conversation.
   const [threadBatch, setThreadBatch] = useState(batchId);
@@ -72,8 +72,10 @@ export function ChatView() {
   const history = usePolling(batchId ? `${batchId}:answers` : null, () => api.answers(batchId!));
   const historyItems = useMemo(() => (history.data ? toHistory(history.data, names) : []), [history.data, names]);
 
+  // Bring a new question into view inside the message area.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const el = scrollRef.current;
+    el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [thread.length]);
 
   const scopeLabel = (cid: string | null) =>
@@ -132,7 +134,9 @@ export function ChatView() {
   const batchBusy = scope === "batch" && summary !== undefined && !summary.complete;
 
   return (
-    <main className="flex-1 p-lg max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-lg">
+    // Fills the space between the top bar and the footer: the scope bar and the input stay put and
+    // only the messages scroll.
+    <main className="flex-1 min-h-0 p-lg max-w-[1200px] w-full mx-auto flex flex-col gap-lg lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)]">
       <ChatHistoryList
         items={historyItems}
         activeIds={thread}
@@ -144,7 +148,7 @@ export function ChatView() {
         }}
       />
 
-      <section className="lg:col-span-9 flex flex-col gap-md">
+      <section className="lg:col-span-9 flex-1 min-h-0 flex flex-col gap-md">
         <ChatScopeBar
           scope={scope}
           onScopeChange={setScope}
@@ -152,24 +156,30 @@ export function ChatView() {
           candidateId={candidateId}
           onCandidateChange={setCandidateId}
         />
-        {thread.length === 0 && <SuggestedQuestions questions={suggestions[scope]} onPick={setDraft} />}
-        {thread.map((answerId) => (
-          <AnswerTurn
-            key={answerId}
-            batchId={batchId}
-            answerId={answerId}
-            scopeLabel={scopeLabel}
-            onClarify={(question, cid) => void ask(question, cid)}
-          />
-        ))}
+        <div
+          ref={scrollRef}
+          aria-label="Conversation"
+          className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-md pr-xs"
+        >
+          {thread.length === 0 && <SuggestedQuestions questions={suggestions[scope]} onPick={setDraft} />}
+          {thread.map((answerId) => (
+            <AnswerTurn
+              key={answerId}
+              batchId={batchId}
+              answerId={answerId}
+              scopeLabel={scopeLabel}
+              onClarify={(question, cid) => void ask(question, cid)}
+            />
+          ))}
+        </div>
         {batchBusy && (
-          <p className="font-body text-body-sm text-on-warning-container bg-warning-container rounded-md px-md py-sm">
+          <p className="shrink-0 font-body text-body-sm text-on-warning-container bg-warning-container rounded-md px-md py-sm">
             The batch is still processing ({summary!.processed} of {summary!.fileCount} done). Whole-batch questions
             need every resume; questions about one candidate work now.
           </p>
         )}
         {askError && (
-          <p role="alert" className="font-body text-body-sm text-on-mismatch-container bg-mismatch-container rounded-md px-md py-sm">
+          <p role="alert" className="shrink-0 font-body text-body-sm text-on-mismatch-container bg-mismatch-container rounded-md px-md py-sm">
             {askError}
           </p>
         )}
@@ -182,7 +192,6 @@ export function ChatView() {
             scope === "batch" ? "Ask a question about the whole batch…" : "Ask a question about this candidate…"
           }
         />
-        <div ref={bottomRef} />
       </section>
     </main>
   );

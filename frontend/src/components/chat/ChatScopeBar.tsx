@@ -26,7 +26,7 @@ export function ChatScopeBar({
     { label: "Could not be assessed", options: candidates.filter((c) => !c.assessed) },
   ];
   return (
-    <div className="bg-surface border border-border rounded p-md flex flex-wrap items-center justify-between gap-md">
+    <div className="shrink-0 bg-surface border border-border rounded p-md flex flex-wrap items-center justify-between gap-md">
       <SegmentedControl ariaLabel="Chat scope" surface="subtle" options={scopeOptions} value={scope} onChange={onScopeChange} />
       {scope === "single" && (
         <div className="flex items-center gap-sm">

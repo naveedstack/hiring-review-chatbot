@@ -15,7 +15,7 @@ export function ChatHistoryList({
   return (
     <aside
       aria-label="Question history"
-      className="lg:col-span-3 bg-surface border border-border rounded p-md flex flex-col gap-sm h-fit lg:max-h-[calc(100vh-10rem)] lg:sticky lg:top-20 overflow-y-auto"
+      className="lg:col-span-3 bg-surface border border-border rounded p-md flex flex-col gap-sm shrink-0 max-h-48 lg:max-h-none min-h-0 overflow-y-auto"
     >
       <div className="flex items-center justify-between">
         <h2 className="font-headline text-headline-sm text-primary">History</h2>
