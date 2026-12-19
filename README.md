@@ -94,6 +94,8 @@ run; the results are in [frontend/FRONTEND_PLAN.md](frontend/FRONTEND_PLAN.md) u
 
 ## Deploy (AWS EC2 for the API, Vercel for the web app)
 
+Live: web app https://hiring-review-chatbot-silk.vercel.app, API https://13-204-133-141.sslip.io/api/health.
+
 The API and its Postgres database run on one AWS EC2 server (Ubuntu 24.04, `t3.micro`), behind
 Caddy for HTTPS. The web app runs on Vercel and calls the API directly from the browser. The API
 can't run on Vercel or Lambda: batches are processed in background threads after the upload
@@ -119,7 +121,7 @@ grep '^GEMINI_API_KEY=' .env | ssh -i ~/.ssh/<key>.pem ubuntu@<ip> \
   'sudo sed -i "/^GEMINI_API_KEY=/d" /opt/hiring-review/.env && sudo tee -a /opt/hiring-review/.env >/dev/null && sudo systemctl restart hiring-review-api'
 ```
 
-**Web app (Vercel).** From `frontend/`: `vercel link`, `vercel env add NEXT_PUBLIC_API_URL production`
+**Web app (Vercel).** [frontend/vercel.json](frontend/vercel.json) pins the Next.js preset. From `frontend/`: `vercel link`, `vercel env add NEXT_PUBLIC_API_URL production`
 with `https://<a-b-c-d>.sslip.io` (no trailing slash), then `vercel deploy --prod`. The variable is
 built into the page, so redeploy after changing it. Then allow the web app's address on the server:
 set `CORS_ORIGINS=https://<project>.vercel.app` in `/opt/hiring-review/.env` (comma-separate several)
