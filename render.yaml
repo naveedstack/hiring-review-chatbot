@@ -1,0 +1,31 @@
+# Render Blueprint for the API (FastAPI). The web app is deployed separately on Vercel and the
+# database is Neon Postgres; see "Deploy" in README.md.
+#
+# One process only (no --workers): batches run on an in-process thread pool and the AI rate limit is
+# shared inside that process.
+services:
+  - type: web
+    name: hiring-review-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: MAX_CONCURRENCY # 2 keeps PDF reading inside the free plan's 512 MB; the AI rate limit sets the pace anyway
+        value: "2"
+      - key: PROMPT_VERSION
+        value: v1
+      # Entered in the Render dashboard when the Blueprint is first created (never stored here).
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL # Neon connection string (postgresql://...?sslmode=require)
+        sync: false
+      - key: CORS_ORIGINS # the Vercel web app's address, e.g. https://<project>.vercel.app
+        sync: false

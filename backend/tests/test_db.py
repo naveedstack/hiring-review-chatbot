@@ -8,7 +8,7 @@ from app.core.ingest import IngestResult, PageSpan, UnusualText
 from app.core.scoring import CandidateFacts, DutyFact, EducationFact, ExcelFact, JobFact, facts_from_dict, score_candidate
 from app.core.sections import detect_sections
 from app.db import repo
-from app.db.engine import init_db, make_engine, session_scope
+from app.db.engine import init_db, make_engine, normalize_url, session_scope
 from app.db.models import (
     BATCH_DONE,
     BATCH_PROCESSING,
@@ -258,3 +258,13 @@ def test_session_scope_rolls_back_on_error(engine):
             raise RuntimeError("boom")
     with session_scope(engine) as s:
         assert s.exec(text("SELECT COUNT(*) FROM batch")).scalar() == 0
+
+
+@pytest.mark.parametrize("given", ["postgres://u:p@host/db?sslmode=require", "postgresql://u:p@host/db?sslmode=require"])
+def test_hosted_postgres_urls_use_the_psycopg3_driver(given):
+    assert normalize_url(given) == "postgresql+psycopg://u:p@host/db?sslmode=require"
+
+
+def test_other_urls_are_left_alone():
+    for url in ("sqlite://", "sqlite:///x.db", "postgresql+psycopg://u@h/db"):
+        assert normalize_url(url) == url

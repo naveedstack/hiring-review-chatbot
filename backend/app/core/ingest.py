@@ -253,7 +253,7 @@ def _hidden_kind(span: dict, page_rect: pymupdf.Rect, art: _PageArt, render: _Re
 
 
 def _clip(text: str, limit: int = 300) -> str:
-    text = " ".join(text.split())
+    text = " ".join(text.replace("\x00", " ").split())
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
@@ -279,7 +279,8 @@ def _read_page(page: pymupdf.Page, page_no: int, unusual: list[UnusualText]) -> 
             visible: list[str] = []
             hidden: dict[UnusualKind, list[str]] = {}
             for span in line.get("spans", []):
-                text = span.get("text", "")
+                # NUL never carries meaning and Postgres refuses it in text; a space keeps offsets.
+                text = span.get("text", "").replace("\x00", " ")
                 if not text:
                     continue
                 has_content = bool(_INVISIBLE_RE.sub("", text).strip())

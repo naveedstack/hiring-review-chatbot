@@ -86,6 +86,10 @@ Status: **Decided** = fixed in the PRD. **User** = confirmed by the user on 2026
 | # | Decision | Status |
 |---|---|---|
 | S1 | The brief doesn't require a database. SQLite is used as a zero-setup local file for caching and history: `backend/data/app.db` (gitignored), via SQLModel. It holds the extraction cache (file SHA-256 + model + prompt version), batch and file status, extracted facts and evidence, and the corrections log. All database access lives in `backend/app/db/`, so moving to Postgres for the optional deployment is only a `DATABASE_URL` change plus the `psycopg[binary]` driver. | User |
+| D1 | Deployment (optional, user 19 Dec 2026): web app on Vercel, API on Render's free plan, Postgres on Neon's free plan, as PRD §2 planned. `psycopg[binary]` is now in `requirements.txt`. Hosted Postgres URLs (`postgres://`, `postgresql://`) are rewritten to the psycopg 3 driver in `engine.py`; nothing else in the code knows which database is used. The full test suite also passed with every engine pointed at a local Postgres 16 (all tests except the one that checks the SQLite file is created), and the 14 trap PDFs gave the same result as on SQLite. | User |
+| D2 | The deployed API uses Gemini, not OpenAI as PRD §2 suggests, because the deployment is meant to be free. Switching is `LLM_PROVIDER=openai` plus `OPENAI_API_KEY` and `LLM_MODEL` in Render. | User |
+| D3 | Render's free plan has 512 MB of memory, so `MAX_CONCURRENCY` is 2 there (4 locally). The AI rate limit (12 requests a minute) sets the pace either way. One process only: the batch runner and the rate limit live inside it. | Decided |
+| D4 | A NUL character in PDF text is replaced by a space when the PDF is read, because Postgres refuses NUL in text. The space keeps every character position, so quote verification is unaffected. None of the 176 resumes read so far contains one. | Decided |
 
 ## Frontend
 

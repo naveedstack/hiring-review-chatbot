@@ -11,8 +11,10 @@ rapidfuzz
 openpyxl
 pytest
 
-# Approved additions (docs/ASSUMPTIONS.md P1). psycopg[binary] is added only at the optional
-# deployment step (Postgres); see docs/ASSUMPTIONS.md S1.
+# Approved additions (docs/ASSUMPTIONS.md P1).
 uvicorn[standard]
 python-multipart
 python-dotenv
+
+# Postgres driver for the deployed version (docs/PRD.md §11 step 10, docs/ASSUMPTIONS.md S1, D1).
+psycopg[binary]

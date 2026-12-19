@@ -1,7 +1,7 @@
 """Database engine and sessions. The only place that knows which database is used.
 
-SQLite (a local file, default `backend/data/app.db`) in development; Postgres later is only a
-`DATABASE_URL` change plus the `psycopg[binary]` driver (docs/ASSUMPTIONS.md S1).
+SQLite (a local file, default `backend/data/app.db`) in development; Postgres when deployed, chosen
+by `DATABASE_URL` and served by the `psycopg[binary]` driver (docs/ASSUMPTIONS.md S1, D1).
 """
 
 from __future__ import annotations
@@ -17,16 +17,27 @@ from sqlmodel import Session, SQLModel, create_engine
 
 from app.db import models  # noqa: F401  (registers the tables on SQLModel.metadata)
 
-__all__ = ["Engine", "make_engine", "init_db", "session_scope"]
+__all__ = ["Engine", "make_engine", "normalize_url", "init_db", "session_scope"]
 
 
 def _is_memory(url: str) -> bool:
     return url in ("sqlite://", "sqlite:///:memory:") or "mode=memory" in url
 
 
+def normalize_url(url: str) -> str:
+    """Hosted Postgres (Neon, Render, Supabase) hands out `postgres://` or `postgresql://` URLs;
+    SQLAlchemy reads those as the psycopg2 driver, but the installed driver is psycopg 3."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
+
+
 def make_engine(url: str) -> Engine:
+    url = normalize_url(url)
     if not url.startswith("sqlite"):
-        return create_engine(url, pool_pre_ping=True)
+        # pre_ping and recycle: hosted Postgres closes idle connections (Neon suspends when idle).
+        return create_engine(url, pool_pre_ping=True, pool_recycle=300)
 
     kwargs: dict = {"connect_args": {"check_same_thread": False}}  # background tasks use threads
     if _is_memory(url):

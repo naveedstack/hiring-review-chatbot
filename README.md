@@ -92,6 +92,35 @@ npm run build        # production build; serve it with: npm run start
 There are no frontend unit tests. The screens were checked in the browser against the full sample
 run; the results are in [frontend/FRONTEND_PLAN.md](frontend/FRONTEND_PLAN.md) under "F7 results".
 
+## Deploy (free: Vercel + Render + Neon)
+
+The web app runs on Vercel, the API on Render (from [render.yaml](render.yaml)) and the database on
+Neon Postgres. All three have free plans. The API can't run on Vercel: batches are processed in
+background threads after the upload returns, and a 162-resume batch takes about 14 minutes.
+
+1. **Database (Neon).** Create a project at neon.tech and copy its connection string
+   (`postgresql://…?sslmode=require`). Tables are created on the API's first start.
+2. **API (Render).** New → Blueprint → pick this repository. Render reads `render.yaml` and asks for:
+   `GEMINI_API_KEY`, `DATABASE_URL` (the Neon string) and `CORS_ORIGINS` (leave a placeholder such as
+   `http://localhost:3000` until step 4). When it is live, open `https://<service>.onrender.com/api/health`.
+3. **Web app (Vercel).** From `frontend/`: `vercel link`, then
+   `vercel env add NEXT_PUBLIC_API_URL production` with the Render address (no trailing slash), then
+   `vercel deploy --prod`. In the dashboard instead: import the repository, set Root Directory to
+   `frontend` and add the same variable. The variable is built into the page, so redeploy after
+   changing it.
+4. **Connect them.** In Render, set `CORS_ORIGINS` to the Vercel address (for example
+   `https://<project>.vercel.app`; several are comma-separated). Render redeploys by itself.
+
+Free-plan limits to know:
+
+- Render stops a free service after 15 minutes without requests; the next request waits about a
+  minute while it starts. Open `/api/health` before a demo.
+- An open Upload, Ranking or Chat page polls the API, which keeps it awake. If every page is closed
+  in the middle of a batch, the service can stop and the unfinished files are listed as
+  "processing was interrupted". Upload those files again; files already read are cached.
+- Render's disk is wiped on every restart, so data lives in Neon. Render's own free Postgres is
+  deleted after 30 days, which is why Neon is used.
+
 ## API
 
 | Endpoint | What it does |

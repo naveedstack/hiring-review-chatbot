@@ -320,3 +320,8 @@ def test_a_page_that_cannot_be_drawn_is_still_read(monkeypatch):
     monkeypatch.setattr(ingest, "_Render", broken)
     r = ingest_pdf(make_pdf(), "x.pdf")
     assert r.readable and "customer invoices for steel coil" in r.text
+
+
+def test_nul_characters_never_reach_storage():
+    # Postgres rejects NUL in text; it is replaced by a space so character offsets stay the same.
+    assert "\x00" not in ingest._clip("Issued\x00 invoices")
